@@ -82,6 +82,9 @@ header .fg .n{stroke:var(--onhero)}header .fg .h{fill:var(--onhero)}header .fg .
 .form .full{grid-column:1/-1}
 .bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main)}
 .seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:3px}.seg button{background:transparent;min-height:38px}.seg button.on{background:var(--card);box-shadow:0 1px 3px #0002}
+.kcal{text-align:center;padding:14px;border-radius:18px;background:var(--soft);color:var(--ink)}.kcal b{display:block;font-size:40px;line-height:1.1;color:var(--main);margin:2px 0}
+.hb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 8px;align-items:center;font-size:14px;margin-top:12px}.hb>p{grid-column:1/-1}.hbr{display:contents}.hbr>span{white-space:nowrap}.hbr>span:first-child{color:var(--mute);min-width:44px}.hbr>span:last-child{text-align:right;font-weight:700}
+.hbt{height:16px;border-radius:999px;background:var(--line);overflow:hidden;display:flex}.hbt i{height:100%}.hbr.now>span:first-child{color:var(--ink);font-weight:700}
 .charts{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));margin-top:20px}
 .chart{width:100%;height:230px;display:block;font-family:Barlow,sans-serif}
 #player{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;overflow:auto}
@@ -380,10 +383,11 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 
 <section class="view band" id="v-progression"><div class="wrap">
   <div class="row sp"><h2>Ma progression</h2><div class="seg" id="range"><button data-r="0">Durée totale</button><button data-r="8">8 sem.</button><button data-r="12">12 sem.</button><button data-r="26">6 mois</button></div></div>
-  <div class="card" id="avcard" style="margin-top:14px"><div class="row sp"><div><h3>Ma silhouette</h3><span class="small mute" id="avsub"></span></div><button type="button" id="avedit" class="sm">Personnaliser</button></div><div id="av"></div></div>
+  <div class="card" id="avcard" style="margin-top:14px"><div class="row sp"><div><h3>Mon évolution en photo</h3><span class="small mute" id="avsub"></span></div><button type="button" id="avedit" class="sm">Personnaliser</button></div><div id="av"></div></div>
   <p class="small mute" id="rangenote" style="margin:16px 0 0"></p>
   <div class="stats" id="stats" style="margin-top:12px"></div>
   <div class="charts">
+    <div class="card"><h3>Calories brûlées par semaine</h3><p class="small mute" style="margin:4px 0 0">Estimation selon ton poids, la durée et l'intensité de chaque séance</p><div class="hb" id="hbk"></div><div class="legend" style="margin-top:8px"><span><i class="tag" style="background:var(--main)">&nbsp;</i> séances</span><span><i class="tag tM">&nbsp;</i> marche</span></div></div>
     <div class="card"><h3>Séances par semaine</h3><p class="small mute" style="margin:4px 0 0">Ligne pointillée : ton objectif hebdomadaire</p><svg class="chart" id="ch1" role="img" aria-label="Séances par semaine"></svg><div class="legend" style="margin-top:4px"><span><i class="tag tA">A</i> fessiers-cuisses</span><span><i class="tag tB">B</i> abdos-cardio</span><span><i class="tag tC">C</i> full body</span></div></div>
     <div class="card"><h3>Minutes d'entraînement par semaine</h3><p class="small mute" style="margin:4px 0 0">Renforcement et marche cumulés</p><svg class="chart" id="ch2" role="img" aria-label="Minutes par semaine"></svg><div class="legend" style="margin-top:4px"><span><i class="tag tA">&nbsp;</i> séances</span><span><i class="tag tM">&nbsp;</i> marche</span></div></div>
     <div class="card"><div class="row sp"><h3>Marche par semaine</h3><div class="seg" id="wunit"><button data-u="km">km</button><button data-u="pas">pas</button></div></div><svg class="chart" id="ch3" role="img" aria-label="Marche par semaine"></svg><p class="small mute" style="margin:0">Pas et km se convertissent avec un pas moyen de 70 cm quand tu n'en saisis qu'un.</p></div>
@@ -511,6 +515,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 <dialog id="done"><form id="doneform" style="display:grid;gap:12px">
   <h2>Bravo, séance terminée</h2>
   <p class="mute" id="dsum" style="margin:0"></p>
+  <div class="kcal" id="dkcal"></div>
   <div class="form"><label>Date<input type="date" id="dd" required></label><label>Durée (min)<input type="number" id="dm" min="1" max="300"></label></div>
   <div><div class="small mute" style="font-weight:600">Difficulté ressentie</div><div class="stars" id="dr"></div></div>
   <label>Note<input id="dn" placeholder="Ex. : fentes difficiles, genou ok"></label>
@@ -743,6 +748,9 @@ const T=t=>'ABCM'.includes(t)?t:'A';
 const NAMES={A:'Séance A · Fessiers + cuisses',B:'Séance B · Abdos + cardio',C:'Séance C · Full body',M:'Marche'};
 const STRIDE=0.0007;
 const kmOf=l=>l.km?+l.km:(l.steps?l.steps*STRIDE:0);
+const MET={perte:{A:5,B:7,C:7},cardio:{A:5.5,B:8,C:7},masse:{A:5,B:4.5,C:5}};
+function kgAt(d){const ws=Object.values(st.weights).sort((a,b)=>a.date.localeCompare(b.date));let k=0;for(const w of ws){if(w.date<=d||!k)k=+w.kg}return k||+(st.profile.calc&&st.profile.calc.w)||65}
+function kcalOf(l){const kg=kgAt(l.date);let v;if(l.type==='M'){const km=kmOf(l);v=km?.7*kg*km:3.5*kg*(+l.min||0)/60}else{const g=MET[l.g]?l.g:goal();v=MET[g][T(l.type)]*kg*(+l.min||0)/60}return Math.round(v/5)*5}
 const stepsOf=l=>l.steps?+l.steps:(l.km?Math.round(l.km/STRIDE):0);
 const todayS=()=>ymd(new Date());
 
@@ -911,8 +919,8 @@ function renderDay(){
   $('dydone').innerHTML=h;
 }
 function logText(l){
-  if(l.type==='M'){const k=kmOf(l),s=stepsOf(l);return `<b>Marche</b> <span class="small mute">${k?num(k,1)+' km':''}${k&&s?' · ':''}${s?num(s)+' pas':''}${(!l.km&&l.steps)||(!l.steps&&l.km)?' (estimé)':''}${l.min?' · '+esc(l.min)+' min':''}</span>`}
-  return `<b>${esc(T(l.type)==='M'?'Marche':'Séance '+T(l.type)+' · '+SES[T(l.type)].n)}</b> <span class="small mute">${esc(l.min||'?')} min${l.feel?' · difficulté '+esc(l.feel)+'/5':''}${l.note?' · '+esc(l.note):''}</span>`;
+  if(l.type==='M'){const k=kmOf(l),s=stepsOf(l);return `<b>Marche</b> <span class="small mute">${k?num(k,1)+' km':''}${k&&s?' · ':''}${s?num(s)+' pas':''}${(!l.km&&l.steps)||(!l.steps&&l.km)?' (estimé)':''}${l.min?' · '+esc(l.min)+' min':''}${kcalOf(l)?' · ≈ '+num(kcalOf(l))+' kcal':''}</span>`}
+  return `<b>${esc(T(l.type)==='M'?'Marche':'Séance '+T(l.type)+' · '+SES[T(l.type)].n)}</b> <span class="small mute">${esc(l.min||'?')} min${kcalOf(l)?' · ≈ '+num(kcalOf(l))+' kcal':''}${l.feel?' · difficulté '+esc(l.feel)+'/5':''}${l.note?' · '+esc(l.note):''}</span>`;
 }
 
 /* ---------- planning mensuel ---------- */
@@ -942,9 +950,9 @@ function span(){
 }
 function weeks(){
   const out=[],sp=span(),m0=sp.m0;
-  for(let i=0;i<sp.n;i++){const a=new Date(m0);a.setDate(m0.getDate()+i*7);const b=new Date(a);b.setDate(a.getDate()+7);out.push({a:ymd(a),b:ymd(b),lab:sp.rel?'S'+(i+1):a.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.',''),A:0,B:0,C:0,ms:0,mw:0,km:0,st:0})}
+  for(let i=0;i<sp.n;i++){const a=new Date(m0);a.setDate(m0.getDate()+i*7);const b=new Date(a);b.setDate(a.getDate()+7);out.push({a:ymd(a),b:ymd(b),lab:sp.rel?'S'+(i+1):a.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.',''),A:0,B:0,C:0,ms:0,mw:0,km:0,st:0,ks:0,kw:0})}
   for(const l of Object.values(st.logs)){const w=out.find(x=>l.date>=x.a&&l.date<x.b);if(!w)continue;const t=T(l.type);
-    if(t==='M'){w.mw+=+l.min||0;w.km+=kmOf(l);w.st+=stepsOf(l)}else{w[t]++;w.ms+=+l.min||0}}
+    if(t==='M'){w.mw+=+l.min||0;w.km+=kmOf(l);w.st+=stepsOf(l);w.kw+=kcalOf(l)}else{w[t]++;w.ms+=+l.min||0;w.ks+=kcalOf(l)}}
   return out;
 }
 const kfmt=v=>v>=1000?num(v/1000,v<10000?1:0)+' k':num(v,v<10&&v%1?1:0);
@@ -983,6 +991,8 @@ function renderCharts(){
   bars($('ch2'),lab,ws.map(w=>[{v:w.ms,c:'var(--cA)'},{v:w.mw,c:'var(--cM)'}]),{f:v=>num(v),empty:'Tes minutes d\'entraînement apparaîtront ici'});
   bars($('ch3'),lab,ws.map(w=>[{v:unit==='km'?w.km:w.st,c:'var(--cM)'}]),{f:unit==='km'?(v=>num(v,v<10&&v%1?1:0)):kfmt,empty:'Ajoute une marche pour voir ce graphique'});
   wchart($('ch4'));
+  {const t=todayS(),cur=ws.filter(w=>w.a<=t).reverse(),mx=Math.max(1,...cur.map(w=>w.ks+w.kw));
+   $('hbk').innerHTML=cur.length&&cur.some(w=>w.ks+w.kw)?cur.map((w,i)=>`<div class="hbr${t<w.b&&t>=w.a?' now':''}"><span>${t<w.b&&t>=w.a?'Cette sem.':esc(w.lab)}</span><div class="hbt">${w.ks?`<i style="width:${w.ks/mx*100}%;background:var(--main)"></i>`:''}${w.kw?`<i style="width:${w.kw/mx*100}%;background:var(--cM)"></i>`:''}</div><span>${num(w.ks+w.kw)} kcal</span></div>`).join(''):'<p class="mute" style="margin:6px 0">Tes calories brûlées apparaîtront ici après ta première séance.</p>'}
   for(const b of $('range').children)b.classList.toggle('on',+b.dataset.r===R);
   const sp=span();$('rangenote').textContent=R?'':`${LEN()} semaines de programme, du ${fmt(ymd(sp.s0))} au ${fmt(ymd(new Date(sp.s0.getTime()+(LEN()*7-1)*864e5)))}`;
   for(const b of $('wunit').children)b.classList.toggle('on',b.dataset.u===unit);
@@ -995,7 +1005,7 @@ function renderStats(){
   const dw=ws.length>1?ws[ws.length-1].kg-ws[0].kg:null;
   let streak=0;{const days=new Set(all.map(l=>ymd(monday(parse(l.date)))));let m=monday(new Date());if(!days.has(ymd(m)))m.setDate(m.getDate()-7);while(days.has(ymd(m))){streak++;m.setDate(m.getDate()-7)}}
   const wl=weekLogs();
-  $('stats').innerHTML=[['Séances cette semaine',wl.filter(l=>l.type!=='M').length+' / '+FREQ()],['Séances au total',ses.length],['Km marchés au total',num(wk.reduce((s,l)=>s+kmOf(l),0),1)],['Pas cette semaine',num(wl.filter(l=>l.type==='M').reduce((s,l)=>s+stepsOf(l),0))],['Semaines actives d\'affilée',streak],['Évolution du poids',dw===null?'·':(dw>0?'+':'')+num(dw,1)+' kg']]
+  $('stats').innerHTML=[['Séances cette semaine',wl.filter(l=>l.type!=='M').length+' / '+FREQ()],['Calories brûlées cette semaine','≈ '+num(wl.reduce((s,l)=>s+kcalOf(l),0))+' kcal'],['Séances au total',ses.length],['Km marchés au total',num(wk.reduce((s,l)=>s+kmOf(l),0),1)],['Pas cette semaine',num(wl.filter(l=>l.type==='M').reduce((s,l)=>s+stepsOf(l),0))],['Semaines actives d\'affilée',streak],['Évolution du poids',dw===null?'·':(dw>0?'+':'')+num(dw,1)+' kg']]
     .map(([a,b])=>`<div class="card"><div>${a}</div><div class="big">${esc(b)}</div></div>`).join('');
 }
 
@@ -1125,8 +1135,8 @@ function renderAvatar(){
   AV={cur,rate,minW:20*h2,left,g,sx:c.sx,h2};
   const first=ws.length>1?+ws[0].kg:null,{w:pw,m:m1}=avAt(avWk);
   $('avsub').textContent=`${c.sx==='f'?'Femme':'Homme'}${+c.a?' · '+c.a+' ans':''} · ${h} cm`;
-  const photo=avMode()==='photo'&&PH,seg=`<div class="seg avm"><button type="button" data-avm="photo" class="${avMode()==='photo'?'on':''}">Ma photo</button><button type="button" data-avm="dessin" class="${avMode()==='dessin'?'on':''}">Silhouette</button><button type="button" data-avm="3d" class="${avMode()==='3d'?'on':''}">3D</button></div>`,is3=avMode()==='3d';
-  $('avedit').hidden=avMode()==='photo';
+  const photo=avMode()==='photo'&&PH,seg='',segOld=`<div class="seg avm"><button type="button" data-avm="photo" class="${avMode()==='photo'?'on':''}">Ma photo</button><button type="button" data-avm="dessin" class="${avMode()==='dessin'?'on':''}">Silhouette</button><button type="button" data-avm="3d" class="${avMode()==='3d'?'on':''}">3D</button></div>`,is3=avMode()==='3d';
+  $('avedit').hidden=true;
   if(avMode()==='photo'&&!PH){$('av').innerHTML=seg+`<div class="phempty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><p><b>Vois ton évolution sur ta vraie photo</b><br><span class="small mute">Une photo de face, de la tête aux pieds, bras un peu écartés du corps, devant un mur uni. Le contour s'ajuste tout seul. Elle reste uniquement sur ce téléphone.</span></p><button type="button" class="p" id="phadd">Ajouter ma photo</button></div>`;return}
   const cap0=`<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption>`;
   $('av').innerHTML=seg+(is3?`<div class="av3"><canvas id="av3c" aria-label="Mannequin 3D : aujourd'hui à gauche, projection à droite"></canvas><div class="chips"><button type="button" class="chip" data-v3="0">Face</button><button type="button" class="chip" data-v3="1.5708">Profil</button><button type="button" class="chip" data-v3="3.1416">Dos</button></div></div><div class="avs cap"><figure>${cap0}</figure><figure>${'<figcaption>'+avCap(avWk)+'</figcaption>'}</figure></div>`:photo?`<div class="avs ph"><figure><canvas id="phA"></canvas><figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui</span></figcaption></figure><figure class="drag"><canvas id="phB"></canvas><figcaption>${avCap(avWk)}</figcaption></figure></div>`:`<div class="avs"><figure>${body(c.sx,cur/h2,0,'L')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
@@ -1192,7 +1202,7 @@ function phSize(){const r=phImg.naturalHeight/phImg.naturalWidth,W=Math.min(360,
 function drawPhotos(){const a=$('phA'),b=$('phB');if(!a||!b||!AV||!PH)return;phReady(()=>{const [W,H]=phSize();
   for(const cv of [a,b]){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}}
   a.getContext('2d').drawImage(phImg,0,0,W,H);const {w,m}=avAt(avWk);warpPhoto(b,AV.sx,AV.cur/AV.h2,w/AV.h2,m)})}
-function avMode(){try{return localStorage.getItem('prog-avmode')||'photo'}catch(e){return 'photo'}}
+function avMode(){return 'photo'}
 /* réglage des repères */
 let phEdit=null;
 function calGeo(){const sx=(st.profile.calc||{}).sx==='h'?'h':'f',h=+(st.profile.calc||{}).h||166,wt=(AV&&AV.cur)||+(st.profile.calc||{}).w||62;return geo(sx,wt/((h/100)**2),0)}
@@ -1698,7 +1708,7 @@ function finish(){
   $('player').classList.remove('on');document.body.style.overflow='';
   const done=pl.st.slice(0,pl.i).filter(s=>!s.rest).length,tot=pl.st.filter(s=>!s.rest).length;
   $('dsum').textContent=`Séance ${pl.k} · ${SES[pl.k].n} · ${done} exercices sur ${tot}.`;
-  $('dd').value=todayS();$('dm').value=min;$('dn').value='';$('dwk').value='';$('dws').value='';feel=3;stars();$('done').showModal();
+  $('dd').value=todayS();$('dm').value=min;dkcal();$('dn').value='';$('dwk').value='';$('dws').value='';feel=3;stars();$('done').showModal();
 }
 function stars(){$('dr').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-f="${n}" class="${n<=feel?'on':''}" aria-label="${n} sur 5">${n}</button>`).join('')}
 $('dr').onclick=e=>{const b=e.target.closest('[data-f]');if(b){feel=+b.dataset.f;stars()}};
@@ -1714,7 +1724,11 @@ function saveEdit(){const id=edId,sl=slot(id),o=sl&&sl[id];if(!o)return;const d=
   else n=Object.assign({},o,{date:d,type:$('ed_t').value,min:+$('ed_m').value||0,feel:+$('ed_f').value||0,note:$('ed_n').value.trim()});
   const old=o;put(id,n);$('edit').close();toast('Modifié',()=>put(id,old))}
 function walkData(date,k,s,m){const o={date,type:'M',min:+m||0,feel:0,note:''};if(+k>0)o.km=Math.round(+k*10)/10;if(+s>0)o.steps=Math.round(+s);return (o.km||o.steps||o.min)?o:null}
-$('doneform').onsubmit=e=>{e.preventDefault();const id='s'+Date.now();put(id,{date:$('dd').value,type:pl.k,min:+$('dm').value||0,feel,note:$('dn').value.trim()});
+function dkcal(){if(!pl)return;const k=kcalOf({date:$('dd').value||todayS(),type:pl.k,min:+$('dm').value||0}),w=walkData($('dd').value,$('dwk').value,$('dws').value,0),kw=w&&(w.km||w.steps)?kcalOf(w):0;
+  const fun=k>=400?'Autant qu\'une pizza margherita entière !':k>=300?'L\'équivalent d\'un croissant et d\'un café au lait.':k>=200?'L\'équivalent d\'une barre chocolatée.':k>=100?'L\'équivalent d\'une banane et d\'un yaourt.':'Chaque séance compte !';
+  $('dkcal').innerHTML=`<div class="small">Tu as brûlé environ</div><b>${num(k)} kcal</b><div class="small">${fun}${kw?` <br>+ ${num(kw)} kcal avec ta marche, soit ${num(k+kw)} kcal au total.`:''}</div>`}
+for(const id of ['dm','dwk','dws','dd'])$(id).addEventListener('input',dkcal);
+$('doneform').onsubmit=e=>{e.preventDefault();const id='s'+Date.now();put(id,{date:$('dd').value,type:pl.k,min:+$('dm').value||0,feel,note:$('dn').value.trim(),g:goal()});
   const w=walkData($('dd').value,$('dwk').value,$('dws').value,0);if(w&&(w.km||w.steps))put('s'+(Date.now()+1),w);
   $('done').close();pl=null;toast('Séance enregistrée')};
 $('dno').onclick=()=>{$('done').close();pl=null};
