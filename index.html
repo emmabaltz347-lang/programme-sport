@@ -670,7 +670,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 /* ---------- programme ---------- */
-const ALT={stepjack:1,russian:1,fsaut:1};
+const ALT={stepjack:'les jambes',russian:'les côtés',fsaut:'les jambes',mc:'les jambes',patineur:'les jambes',touches:'les bras'};
 const WARM={name:'Échauffement',rounds:1,rest:10,items:[{x:'marchesp',s:60},{x:'hanches',s:30},{x:'squat',r:15},{x:'fente',r:10,side:1},{x:'stepjack',r:20},{x:'pont',r:10}]};
 const GOALS={
 perte:{n:'Perte de poids',sub:'Abdos, fessiers, cuisses',d:'Renforcement du bas du corps et des abdos, avec du cardio pour brûler des calories.',
@@ -1674,7 +1674,7 @@ function show(){
   }
   tickShow();
 }
-function unitLbl(s){if(s.r)return s.side?'répétitions de chaque côté':ALT[s.x]?`au total (${s.r/2} de chaque côté, en alternant)`:'répétitions';return 'secondes'+(ALT[s.x]?' · en alternant les jambes':'')+(s.sd?(s.sd===1?' · côté droit':' · côté gauche'):'')}
+function unitLbl(s){if(s.r)return s.side?'répétitions de chaque côté':ALT[s.x]?`au total (${s.r/2} de chaque côté, en alternant)`:'répétitions';return 'secondes'+((ALT[s.x]||(s.x==='fente'&&!s.side&&'les jambes'))?' · en alternant '+(ALT[s.x]||'les jambes'):'')+(s.sd?(s.sd===1?' · côté droit':' · côté gauche'):'')}
 function tickShow(){const s=pl.st[pl.i];if(!s)return;if(s.rest)$('pclock').textContent=pl.left>=60?Math.floor(pl.left/60)+':'+pad(pl.left%60):pl.left+' s';else if(s.s)$('pclock').innerHTML=(pl.left>=60?Math.floor(pl.left/60)+':'+pad(pl.left%60):pl.left)+`<span class="pside">${pl.left>=60?'minutes':unitLbl(s)}</span>`;else $('pclock').innerHTML=s.r+`<span class="pside">${unitLbl(s)}</span>`}
 setInterval(()=>{
   if(!pl)return;const now=Date.now();if(pl.run)pl.active+=now-pl.last;pl.last=now;
