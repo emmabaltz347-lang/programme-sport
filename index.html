@@ -237,6 +237,7 @@ details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] sum
 #phz .chip{min-height:32px;border:1.5px solid var(--line);background:var(--card)}#phz .chip.on{border-color:var(--main);background:var(--soft)}
 .avm{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:320px;margin:10px 0 4px}
 .seg.avm{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}.seg.avm button{white-space:nowrap;padding-left:6px;padding-right:6px}
+.pvid{display:flex;align-items:center;justify-content:center;gap:8px;margin:-4px auto 6px;padding:8px 16px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;width:max-content}.pvid .ico{width:20px;height:20px}
 .pside{display:block;font-size:20px;font-weight:600;letter-spacing:0;color:var(--mute);margin-top:4px}
 .av3{position:relative;margin-top:8px;border-radius:18px;background:radial-gradient(ellipse 30% 3% at 50% 85%,#0003,#0000),linear-gradient(var(--bg),var(--soft))}
 #av3c{display:block;width:100%;height:min(62vh,430px);touch-action:pan-y;cursor:grab}
@@ -502,6 +503,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
   <div class="ctr"><span class="mute" id="plabel"></span><h2 id="pname"></h2></div>
   <div id="pfig"></div>
   <div id="pclock"></div>
+  <a id="pvid" class="pvid" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg><span>Voir la vidéo du mouvement</span></a>
   <p class="ctr mute" id="ptip" style="margin:0"></p>
   <div class="pbtn"><button id="pprev">Précédent</button><button class="p" id="pmain">Fait</button><button id="pnext">Passer</button></div>
 </div></div>
@@ -1653,6 +1655,7 @@ function start(k,warm){
   const w=weekNo();pl={k,w,st:steps(k,w,warm),i:0,left:0,run:true,active:0,last:Date.now()};
   $('player').classList.add('on');document.body.style.overflow='hidden';show();
 }
+function vid(x,t){const a=$('pvid'),e=x&&EX[x];a.hidden=!e||!e.q;if(e&&e.q){a.href='https://www.youtube.com/results?search_query='+encodeURIComponent(e.q);a.lastElementChild.textContent=t}}
 function show(){
   const s=pl.st[pl.i];if(!s){finish();return}
   $('player').classList.toggle('rest',!!s.rest);
@@ -1661,10 +1664,10 @@ function show(){
   if(s.rest){
     const nx=pl.st.slice(pl.i+1).find(x=>!x.rest);
     $('plabel').textContent=s.endRound?'Fin du tour · Repos':'Repos';$('pname').textContent=nx?'Ensuite : '+EX[nx.x].n:'Dernier repos';
-    fig(nx?nx.x:'marche',$('pfig'));pl.left=s.rest;$('ptip').textContent='Respire, bois une gorgée d\'eau.';
+    fig(nx?nx.x:'marche',$('pfig'));vid(nx&&nx.x,'Voir la vidéo de l\'exercice suivant');pl.left=s.rest;$('ptip').textContent='Respire, bois une gorgée d\'eau.';
     $('pmain').textContent='Passer le repos';
   }else{
-    const e=EX[s.x];$('plabel').textContent=s.sd?(s.sd===1?'Côté droit':'Côté gauche'):'';$('pname').textContent=e.n;fig(s.x,$('pfig'));
+    const e=EX[s.x];$('plabel').textContent=s.sd?(s.sd===1?'Côté droit':'Côté gauche'):'';$('pname').textContent=e.n;fig(s.x,$('pfig'));vid(s.x,'Voir la vidéo du mouvement');
     $('ptip').textContent=e.t[0]+'. '+e.t[2]+'.';
     if(s.s){pl.left=s.s;$('pmain').textContent=pl.run?'Pause':'Reprendre'}else{pl.left=0;$('pmain').textContent='Fait'}
   }
