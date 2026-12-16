@@ -1,0 +1,3 @@
+Outil de détection de pose MediaPipe Tasks Vision 0.10.14 (Google), licence Apache-2.0.
+Modèle pose_landmarker_lite (Google), licence Apache-2.0.
+Utilisé uniquement sur l'appareil : la photo n'est envoyée nulle part.
