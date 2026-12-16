@@ -964,86 +964,145 @@ const okHexA=v=>/^#[0-9a-f]{6}$/i.test(v||'');
 function avPrefs(sx){const a=st.profile.avatar||{},fem=sx!=='h';return {
   hair:HSTY.some(h=>h[0]===a.hair)?a.hair:(fem?'queue':'courts'),
   hc:okHexA(a.hc)?a.hc:'#3b2619',eye:okHexA(a.eye)?a.eye:'#5b3a1e',skin:okHexA(a.skin)?a.skin:SKINS[1]}}
-function hairSVG(st0,c,fill,stroke){
-  // st0 : coiffure ; renvoie [arrière, avant]
-  const F=`fill="${fill}"`,L=`fill="none" stroke="${stroke}" stroke-width=".7" opacity=".45" stroke-linecap="round"`;
-  const cap=`<path ${F} d="M${c-20} 47C${c-22} 16 ${c+22} 14 ${c+20} 47C${c+16} 34 ${c+8} 29 ${c} 29C${c-9} 29 ${c-16} 35 ${c-20} 47Z"/>`;
-  const strands=`<path ${L} d="M${c-4} 22C${c-10} 26 ${c-15} 33 ${c-18} 42M${c+2} 22C${c+9} 26 ${c+14} 32 ${c+17} 41M${c-1} 21C${c-3} 25 ${c-5} 28 ${c-8} 31"/>`;
+function hairSVG(st0,c,fill,dark,light){
+  const F=`fill="${fill}"`,Ld=`fill="none" stroke="${dark}" stroke-width=".8" opacity=".5" stroke-linecap="round"`,Ll=`fill="none" stroke="${light}" stroke-width=".8" opacity=".35" stroke-linecap="round"`;
+  const cap=`<path ${F} d="M${c-19.6} 46C${c-21.5} 15 ${c+21.5} 13 ${c+19.6} 46C${c+16} 35 ${c+9} 30 ${c+1} 29.5C${c-8} 29.5 ${c-15.5} 35 ${c-19.6} 46Z"/>`;
+  const st=`<path ${Ld} d="M${c-3} 26C${c-9} 29 ${c-14} 34 ${c-17} 42M${c+2} 26C${c+8} 29 ${c+13} 33 ${c+16} 40M${c-7} 28C${c-11} 31 ${c-13} 35 ${c-14.5} 38"/><path ${Ll} d="M${c-1} 25.5C${c-5} 27.5 ${c-9} 30 ${c-12} 34M${c+5} 26.5C${c+9} 28 ${c+12} 31 ${c+13.5} 34"/>`;
   switch(st0){
-  case 'longs':return[`<path ${F} d="M${c-21} 40C${c-24} 12 ${c+24} 12 ${c+21} 40C${c+25} 80 ${c+27} 118 ${c+22} 142C${c+12} 147 ${c-12} 147 ${c-22} 142C${c-27} 118 ${c-25} 80 ${c-21} 40Z"/>`,
-    `<path ${F} d="M${c-20} 48C${c-22} 14 ${c+22} 13 ${c+20} 48C${c+15} 36 ${c+6} 30 ${c-3} 31C${c-10} 36 ${c-15} 42 ${c-20} 48Z"/><path ${F} d="M${c-20} 44C${c-23} 64 ${c-22} 86 ${c-17} 104L${c-12} 102C${c-16} 84 ${c-17} 64 ${c-16} 50Z"/><path ${F} d="M${c+20} 44C${c+23} 64 ${c+22} 86 ${c+17} 104L${c+12} 102C${c+16} 84 ${c+17} 64 ${c+16} 50Z"/>`+strands];
-  case 'queue':return[`<path ${F} d="M${c+12} 30C${c+30} 36 ${c+30} 70 ${c+24} 100C${c+22} 112 ${c+16} 118 ${c+14} 112C${c+18} 92 ${c+20} 66 ${c+8} 40Z"/>`,cap+strands+`<ellipse cx="${c+13}" cy="31" rx="3.2" ry="2.4" fill="${stroke}" opacity=".7"/>`];
-  case 'chignon':return[`<circle cx="${c}" cy="20" r="11" fill="${fill}"/><path ${L} d="M${c-8} 18C${c-2} 12 ${c+6} 14 ${c+9} 21M${c-6} 24C${c} 20 ${c+5} 22 ${c+7} 26"/>`,cap+strands];
-  case 'carre':return[`<path ${F} d="M${c-21} 42C${c-24} 12 ${c+24} 12 ${c+21} 42L${c+24} 76C${c+16} 82 ${c-16} 82 ${c-24} 76Z"/>`,
-    `<path ${F} d="M${c-20} 46C${c-22} 16 ${c+22} 15 ${c+20} 46L${c+19} 41C${c+10} 37 ${c-10} 37 ${c-19} 41Z"/><path ${F} d="M${c-20} 42L${c-23} 77L${c-15} 78L${c-16} 48Z"/><path ${F} d="M${c+20} 42L${c+23} 77L${c+15} 78L${c+16} 48Z"/>`+strands];
+  case 'longs':return[`<path ${F} d="M${c-21} 40C${c-24} 11 ${c+24} 11 ${c+21} 40C${c+26} 78 ${c+28} 116 ${c+23} 142C${c+12} 148 ${c-12} 148 ${c-23} 142C${c-28} 116 ${c-26} 78 ${c-21} 40Z"/><path ${Ld} d="M${c-22} 70C${c-24} 98 ${c-22} 122 ${c-18} 140M${c+22} 70C${c+24} 98 ${c+22} 122 ${c+18} 140"/>`,
+    `<path ${F} d="M${c-20} 49C${c-22} 13 ${c+22} 12 ${c+20} 49C${c+15} 36 ${c+6} 30 ${c-3} 31C${c-10} 36 ${c-15} 42 ${c-20} 49Z"/><path ${F} d="M${c-20} 44C${c-23} 66 ${c-22} 88 ${c-16} 108L${c-11} 106C${c-15} 88 ${c-17} 66 ${c-16} 50Z"/><path ${F} d="M${c+20} 44C${c+23} 66 ${c+22} 88 ${c+16} 108L${c+11} 106C${c+15} 88 ${c+17} 66 ${c+16} 50Z"/><path ${Ll} d="M${c-18} 56C${c-19} 74 ${c-17} 90 ${c-14} 102M${c+18} 56C${c+19} 74 ${c+17} 90 ${c+14} 102"/>`+st];
+  case 'queue':return[`<path ${F} d="M${c+11} 30C${c+31} 35 ${c+31} 72 ${c+25} 102C${c+23} 114 ${c+16} 120 ${c+13} 113C${c+18} 92 ${c+21} 66 ${c+7} 40Z"/><path ${Ll} d="M${c+18} 44C${c+24} 62 ${c+22} 86 ${c+18} 108"/><path ${Ld} d="M${c+22} 50C${c+27} 70 ${c+25} 92 ${c+21} 110"/>`,cap+st+`<ellipse cx="${c+12.5}" cy="31.5" rx="2.4" ry="1.8" fill="${dark}" opacity=".7"/>`];
+  case 'chignon':return[`<circle cx="${c}" cy="19" r="11.5" fill="${fill}"/><path ${Ld} d="M${c-9} 17C${c-3} 10 ${c+6} 12 ${c+10} 20M${c-7} 24C${c-1} 19 ${c+5} 21 ${c+8} 26"/><path ${Ll} d="M${c-6} 14C${c-1} 10 ${c+4} 11 ${c+7} 14"/>`,cap+st];
+  case 'carre':return[`<path ${F} d="M${c-21} 42C${c-24} 11 ${c+24} 11 ${c+21} 42L${c+24} 77C${c+16} 83 ${c-16} 83 ${c-24} 77Z"/>`,
+    `<path ${F} d="M${c-20} 47C${c-22} 15 ${c+22} 14 ${c+20} 47L${c+19} 41C${c+10} 37 ${c-10} 37 ${c-19} 41Z"/><path ${F} d="M${c-20} 42L${c-23.5} 78L${c-15} 79L${c-16} 48Z"/><path ${F} d="M${c+20} 42L${c+23.5} 78L${c+15} 79L${c+16} 48Z"/><path ${Ld} d="M${c-8} 38L${c-9} 31M${c} 37.5L${c} 30M${c+8} 38L${c+9} 31M${c-20} 52L${c-21} 74M${c+20} 52L${c+21} 74"/>`+st];
   case 'boucles':{let b='',f='';const pts=[[-22,26],[-12,15],[0,11],[12,15],[22,26],[27,40],[26,56],[-26,56],[-27,40]];
-    for(const[x,y]of pts)b+=`<circle cx="${c+x}" cy="${y}" r="11" fill="${fill}"/>`;
-    for(const[x,y]of [[-15,30],[-6,25],[4,24],[13,29],[19,37],[-19,38]])f+=`<circle cx="${c+x}" cy="${y}" r="6.5" fill="${fill}"/><path ${L} d="M${c+x-3} ${y}a3 3 0 0 1 6 0"/>`;
+    for(const[x,y]of pts)b+=`<circle cx="${c+x}" cy="${y}" r="11" fill="${fill}"/><path ${Ll} d="M${c+x-5} ${y-2}a5 5 0 0 1 8 -3"/>`;
+    for(const[x,y]of [[-15,30],[-6,25],[4,24],[13,29],[19,37],[-19,38]])f+=`<circle cx="${c+x}" cy="${y}" r="6.5" fill="${fill}"/><path ${Ld} d="M${c+x-3.5} ${y+1}a3.5 3.5 0 0 1 7 0"/><path ${Ll} d="M${c+x-2} ${y-3}a2.5 2.5 0 0 1 4 0"/>`;
     return[b,f]}
-  case 'courts':return['',`<path ${F} d="M${c-20} 46C${c-23} 14 ${c+21} 11 ${c+20} 44C${c+18} 36 ${c+12} 31 ${c+4} 32C${c-4} 26 ${c-13} 33 ${c-20} 46Z"/>`+strands];
-  case 'rases':return['',`<path fill="${fill}" opacity=".55" d="M${c-19.5} 44C${c-21} 18 ${c+21} 18 ${c+19.5} 44C${c+15} 33 ${c-15} 33 ${c-19.5} 44Z"/>`];
+  case 'courts':return['',`<path ${F} d="M${c-20} 46C${c-23} 13 ${c+21} 10 ${c+20} 44C${c+18} 36 ${c+12} 31 ${c+4} 32C${c-4} 26 ${c-13} 33 ${c-20} 46Z"/>`+st];
+  case 'rases':return['',`<path fill="${fill}" opacity=".5" d="M${c-19.3} 44C${c-21} 18 ${c+21} 18 ${c+19.3} 44C${c+15} 34 ${c-15} 34 ${c-19.3} 44Z"/>`];
   default:return['',''];
   }
 }
 function body(sx,bmi,m,uid,pref){
-  const fem=sx!=='h',f=Math.max(-.35,Math.min(1.6,(bmi-22)/10)),c=100,A=pref||avPrefs(sx),id=k=>k+uid;
-  const B=fem?{n:8.5,s:37,c:33,u:29,w:25,h:37,t:34,k:9.5,cf:10,a:6,au:5,af:4}:{n:10.5,s:45,c:40,u:36,w:31,h:34,t:32,k:10,cf:11,a:6.5,au:6.2,af:5};
-  const S=B.s*(1+.12*f+.13*m),C=B.c*(1+.34*f+.1*m),U=B.u*(1+.5*f+.04*m),W=B.w*(1+.8*f)*(1-.05*m),H=B.h*(1+.45*f+.04*m),TO=Math.max(H*.94,B.t*(1+.55*f+.12*m));
-  const N=B.n*(1+.25*f+.2*m),gi=Math.max(1.2,5.5-7*f),kw=B.k*(1+.25*f+.05*m),cw=B.cf*(1+.3*f+.12*m),an=B.a*(1+.15*f);
-  const R=[[N,74],[N,88],[S-9,96],[S,108],[C,130],[U,152],[W,180],[H,214],[TO,252],[16+kw,306],[17+cw,336],[16+an,370],[16+an,382],[16-an,382],[16-an+.5,370],[16-cw+2,336],[16-kw,306],[gi,262],[1.5,240]];
+  const fem=sx!=='h',f=Math.max(-.35,Math.min(1.6,(bmi-22)/10)),c=100,A=pref||avPrefs(sx),id=k=>k+uid,u=k=>`url(#${k+uid})`,M=(x,y)=>[[c+x,y],[c-x,y]];
+  const B=fem?{n:8,tr:16,s:36,c:31.5,bu:32.5,u:28.5,w:24.5,hh:35,h:37.5,t:34,k:9,cf:9.8,a:5.5,au:5.3,af:4.3}:{n:10,tr:21,s:43,c:38,bu:39.5,u:36,w:30.5,hh:32.5,h:34.5,t:32,k:9.8,cf:10.8,a:6.2,au:6.6,af:5.4};
+  const S=B.s*(1+.1*f+.14*m),TR=B.tr*(1+.15*f+.25*m),C=B.c*(1+.3*f+.1*m),BU=B.bu*(1+.36*f+.08*m),U=B.u*(1+.5*f+.04*m),W=B.w*(1+.82*f)*(1-.05*m),HH=B.hh*(1+.62*f),H=B.h*(1+.45*f+.04*m);
+  const TO=Math.max(H*.95,B.t*(1+.55*f+.12*m)),N=B.n*(1+.25*f+.18*m),gi=Math.max(1.2,5.5-7*f),kw=B.k*(1+.25*f+.05*m),cw=B.cf*(1+.3*f+.12*m),an=B.a*(1+.15*f);
+  const R=[[N*.92,58],[N,72],[N+.5,84],[N+3,89],[TR,93],[S-5,98],[S-2,104],[C,122],[BU,134],[U,152],[W,176],[HH,196],[H,216],[TO,240],[TO-1.5,262],[16+kw,304],[16+cw+1.5,326],[16+cw*.8,348],[16+an,370],[16+an,384],[16-an,384],[16-an+.5,370],[16-cw*.7,350],[16-cw+.5,330],[16-kw+1,306],[gi+1.2,284],[gi,262],[1.5,242]];
   const d=smooth(R.map(([x,y])=>[c+x,y]).concat(R.slice().reverse().map(([x,y])=>[c-x,y])));
-  const au=B.au*(1+.5*f+.5*m),af=B.af*(1+.35*f+.3*m),ax=S-au*.6,ex=ax+3+f*4,wx=ex+2+f*2;
-  const sk=A.skin,skD=`color-mix(in srgb,${sk} 72%,#3a1a10)`,skL=`color-mix(in srgb,${sk} 80%,white)`;
-  const arm=sg=>{const X=v=>c+sg*v,o=[[ax+au,104],[ex+af+1+au*.25,140],[ex+af+.5,168],[wx+af,224],[wx-af+.5,226],[ex-af-.5,168],[ax-au*.6,132],[ax-au,108]];
-    return `<path d="${smooth(o.map(([x,y])=>[X(x),y]))}" fill="url(#${id('gl')})"/><path d="${smooth(o.map(([x,y])=>[X(x),y]))}" fill="${sk}" opacity=".55"/><ellipse cx="${X(wx+.3)}" cy="235" rx="${af+1.6}" ry="9.5" fill="${sk}"/><path d="M${X(wx-af+1)} 238l0 5M${X(wx)} 239l0 5.5M${X(wx+af-1)} 238l0 5" stroke="${skD}" stroke-width=".6" opacity=".5"/>`
-      +`<path d="M${X(ax+au*.2)} 118C${X(ax+au*.9)} 132 ${X(ax+au*.7)} 150 ${X(ex)} 160" fill="none" stroke="${skD}" stroke-width=".8" opacity="${m>.2?.15+.35*m:0}"/>`};
-  const ct=(TO+gi)/2,top=fem?`M${c-S+10} 99L${c-11} 95Q${c} 112 ${c+11} 95L${c+S-10} 99L${c+S+12} 130L${c+S+12} 196L${c-S-12} 196L${c-S-12} 130Z`:`M${c-S-2} 96L${c-10} 92Q${c} 102 ${c+10} 92L${c+S+2} 96L${c+S+14} 214L${c-S-14} 214Z`;
-  const sh0=fem?200:208,sh1=fem?268:282;
-  const [hb,hf]=hairSVG(A.hair,c,`url(#${id('gh')})`,`color-mix(in srgb,${A.hc} 55%,black)`);
-  const ex1=c-7.5,ex2=c+7.5,ey=49;
-  const eye=x=>`<ellipse cx="${x}" cy="${ey}" rx="3.9" ry="2.3" fill="#fbfaf8"/><circle cx="${x}" cy="${ey}" r="1.9" fill="${A.eye}"/><circle cx="${x}" cy="${ey}" r=".85" fill="#111"/><circle cx="${x+.6}" cy="${ey-.6}" r=".45" fill="#fff"/><path d="M${x-4.2} ${ey+.2}Q${x} ${ey-3.6} ${x+4.2} ${ey+.2}" fill="none" stroke="#2a1a14" stroke-width="${fem?1.1:.8}" stroke-linecap="round"/>`;
-  const brow=x=>`<path d="M${x-4.5} ${fem?43.6:44}Q${x} ${fem?41.4:42.2} ${x+4.5} ${fem?43.4:43.6}" fill="none" stroke="color-mix(in srgb,${A.hair==='chauve'?'#3b2619':A.hc} 80%,black)" stroke-width="${fem?1.1:1.6}" stroke-linecap="round"/>`;
-  const quad=Math.min(.45,.12+.35*m+(f<0?-f*.4:0));
+  const sk=A.skin,skD=`color-mix(in srgb,${sk} 70%,#40180c)`,skDD=`color-mix(in srgb,${sk} 50%,#2a0e06)`,skL=`color-mix(in srgb,${sk} 78%,white)`,lip=`color-mix(in srgb,${sk} 52%,#a8404f)`;
+  const au=B.au*(1+.5*f+.5*m),af=B.af*(1+.35*f+.3*m),ex=S+1+f*5,wx=ex+1.5+f*2;
+  const armPts=[[S-3,99],[S+au*.95,114],[S+au*.75+1,138],[ex+af*.95,166],[ex+af+.8,182],[wx+af*.6,222],[wx-af*.6,222],[ex-af*.8,184],[ex-af*.85,166],[S-au*.9+1,140],[S-au-1,122]];
+  const handPts=[[wx-af*.6,220],[wx-af*.95,230],[wx-af*.85,240],[wx-af*.4,247],[wx+af*.3,248],[wx+af*.85,242],[wx+af*.95,231],[wx+af*.6,220]];
+  const sideP=sg=>smooth(armPts.map(([x,y])=>[c+sg*x,y])),handP=sg=>smooth(handPts.map(([x,y])=>[c+sg*x,y]));
+  const arm=sg=>{const X=v=>(c+sg*v).toFixed(1);return `<path d="${sideP(sg)}" fill="${sk}"/><path d="${handP(sg)}" fill="${sk}"/>
+   <g clip-path="${u('ca'+(sg>0?'r':'l'))}"><g filter="${u('bl')}" fill="none" stroke-linecap="round">
+    <path d="M${X(S-au*.7)} 124L${X(ex-af*.5)} 166L${X(wx-af*.3)} 222" stroke="${skDD}" stroke-width="4.5" opacity=".32"/>
+    <path d="M${X(S+au*.3)} 106L${X(S+au*.4)} 132M${X(ex+af*.3)} 174L${X(wx+af*.2)} 216" stroke="#fff" stroke-width="3.5" opacity=".22"/>
+    <path d="M${X(ex-af)} 165L${X(ex+af)} 167" stroke="${skDD}" stroke-width="2" opacity=".35"/>
+   </g><path d="M${X(S+au*.25)} 118C${X(S+au*.95)} 132 ${X(S+au*.7)} 150 ${X(ex)} 160" fill="none" stroke="${skD}" stroke-width=".8" opacity="${Math.max(0,.45*m-.05)}"/>
+   <path d="M${X(S-2)} 100C${X(S+au*.6)} 104 ${X(S+au*.9)} 110 ${X(S+au*.9)} 116" fill="none" stroke="${skD}" stroke-width=".7" opacity="${.12+.3*m}"/></g>
+   <g clip-path="${u('ch'+(sg>0?'r':'l'))}"><path d="M${X(wx-af*.45)} 238L${X(wx-af*.4)} 246M${X(wx-af*.05)} 239L${X(wx)} 247.5M${X(wx+af*.38)} 238L${X(wx+af*.4)} 246" stroke="${skD}" stroke-width=".6" opacity=".55"/><path d="M${X(wx-af*.9)} 228L${X(wx+af*.9)} 230" stroke="#fff" stroke-width="2" opacity=".15" filter="${u('bl')}"/></g>`};
+  const ct=(TO+gi)/2,sh0=fem?198:208,sh1=fem?266:284;
+  const top=fem?`M${c-(S-15)} 95L${c-(S-10)} 96L${c-S-14} 130L${c-S-14} 200Q${c} 204 ${c+S+14} 200L${c+S+14} 130L${c+(S-10)} 96L${c+(S-15)} 95Q${c+(S-18)} 106 ${c+10} 110Q${c} 114 ${c-10} 110Q${c-(S-18)} 106 ${c-(S-15)} 95Z`
+     :`M${c-11} 89Q${c} 97 ${c+11} 89L${c+(S-13)} 92Q${c+(C-7)} 110 ${c+C+4} 128L${c+S+16} 214L${c-S-16} 214L${c-C-4} 128Q${c-(C-7)} 110 ${c-(S-13)} 92Z`;
+  const hcD=`color-mix(in srgb,${A.hc} 55%,black)`,hcL=`color-mix(in srgb,${A.hc} 62%,white)`;
+  const [hb,hf]=hairSVG(A.hair,c,u('gh'),hcD,hcL);
+  const chin=fem?72.5:74,jaw=fem?13:15,face=smooth([[c,26],[c+13,28.5],[c+18.5,38],[c+19,50],[c+17.6,60],[c+jaw,67],[c+(fem?6:8),71.5],[c,chin],[c-(fem?6:8),71.5],[c-jaw,67],[c-17.6,60],[c-19,50],[c-18.5,38],[c-13,28.5]]);
+  const ey=49,e1=c-7.6,e2=c+7.6;
+  const eye=(x,sg)=>{const X=v=>x+sg*v;return `<path d="M${X(-4.4)} ${ey+.4}Q${X(-1)} ${ey-3.1} ${X(4.2)} ${ey-.2}Q${X(1)} ${ey+2.6} ${X(-4.4)} ${ey+.4}Z" fill="url(#${id('gw')})"/>
+   <circle cx="${x+sg*.1}" cy="${ey-.1}" r="2.05" fill="url(#${id('gi')})"/><circle cx="${x+sg*.1}" cy="${ey-.1}" r=".9" fill="#0d0907"/><circle cx="${x+sg*.1+.7}" cy="${ey-.8}" r=".5" fill="#fff"/><circle cx="${x+sg*.1-.6}" cy="${ey+.6}" r=".22" fill="#fff" opacity=".7"/>
+   <path d="M${X(-4.6)} ${ey+.5}Q${X(-1)} ${ey-3.5} ${X(4.4)} ${ey-.1}" fill="none" stroke="#1d120d" stroke-width="${fem?1.15:.85}" stroke-linecap="round"/>
+   <path d="M${X(-3.8)} ${ey-2.4}Q${X(0)} ${ey-5} ${X(3.9)} ${ey-2.5}" fill="none" stroke="${skD}" stroke-width=".55" opacity=".7"/>
+   <path d="M${X(-3.6)} ${ey+1.4}Q${X(0)} ${ey+3} ${X(3.6)} ${ey+.9}" fill="none" stroke="${skD}" stroke-width=".4" opacity=".55"/>
+   ${fem?`<path d="M${X(3.6)} ${ey-.6}l${sg*1.6} -1.4M${X(2.6)} ${ey-1.4}l${sg*1.2} -1.7M${X(1.4)} ${ey-2}l${sg*.7} -1.8" stroke="#1d120d" stroke-width=".45" stroke-linecap="round"/>`:''}`};
+  const bc=A.hair==='chauve'?'#3b2619':A.hc;
+  const brow=(x,sg)=>{const X=v=>x+sg*v;return fem?`<path d="M${X(-4.4)} 43.8Q${X(-.5)} 40.6 ${X(4.8)} 42.6Q${X(.5)} 41.7 ${X(-4.4)} 44.6Z" fill="color-mix(in srgb,${bc} 78%,black)"/>`
+    :`<path d="M${X(-4.6)} 44.2Q${X(-.5)} 41.6 ${X(5)} 43.2Q${X(.5)} 43 ${X(-4.6)} 45.6Z" fill="color-mix(in srgb,${bc} 78%,black)"/>`};
+  const quad=Math.min(.5,.14+.38*m+(f<0?-f*.4:0));
+  const ears=[1,-1].map(sg=>`<path d="M${c+sg*18.4} 45C${c+sg*22.5} 42 ${c+sg*23} 50 ${c+sg*21.5} 55C${c+sg*20.5} 58 ${c+sg*19} 58 ${c+sg*18} 56Z" fill="${sk}"/><path d="M${c+sg*19.4} 47C${c+sg*21.5} 47 ${c+sg*21.6} 52 ${c+sg*20} 54" fill="none" stroke="${skD}" stroke-width=".7" opacity=".6"/>`).join('');
+  const shoes=[1,-1].map(sg=>{const X=v=>(c+sg*v).toFixed(1);return `<path d="M${X(16-an-2.5)} 387C${X(16-an-3)} 377 ${X(16+an+3)} 375 ${X(16+an+4.5)} 384L${X(16+an+4.5)} 388L${X(16-an-2.5)} 388Z" fill="url(#${id('gsh')})"/>
+   <path d="M${X(16-an-2.5)} 388.6L${X(16+an+4.5)} 388.6" stroke="#9ba1aa" stroke-width="2.4" stroke-linecap="round"/><path d="M${X(16-an+1)} 380L${X(16+an)} 379.4M${X(16-an+1.5)} 382.4L${X(16+an+.5)} 381.8" stroke="#c4c8ce" stroke-width=".7"/>
+   <path d="M${X(16+an+1)} 384L${X(16+an+4)} 385.6" stroke="var(--main)" stroke-width="1.4" stroke-linecap="round"/>`}).join('');
+  const DK='#1b0c08';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" class="body" role="img" aria-label="Silhouette"><defs>
-  <clipPath id="${id('cb')}"><path d="${d}"/></clipPath>
-  <linearGradient id="${id('gs')}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset=".2" stop-color="#000" stop-opacity=".04"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset=".8" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
-  <linearGradient id="${id('gl')}" x1="0" x2="1"><stop offset="0" stop-color="${skD}"/><stop offset=".45" stop-color="${skL}"/><stop offset="1" stop-color="${skD}"/></linearGradient>
-  <radialGradient id="${id('gf')}" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="${skL}"/><stop offset=".7" stop-color="${sk}"/><stop offset="1" stop-color="${skD}"/></radialGradient>
-  <linearGradient id="${id('gh')}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="color-mix(in srgb,${A.hc} 70%,white)"/><stop offset=".35" stop-color="${A.hc}"/><stop offset="1" stop-color="color-mix(in srgb,${A.hc} 65%,black)"/></linearGradient>
-  <linearGradient id="${id('gt')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="color-mix(in srgb,var(--main) 80%,white)"/><stop offset="1" stop-color="color-mix(in srgb,var(--main) 80%,black)"/></linearGradient>
-  <filter id="${id('bl')}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
+  <clipPath id="${id('cb')}"><path d="${d}"/></clipPath><clipPath id="${id('cf')}"><path d="${face}"/></clipPath>
+  <clipPath id="${id('car')}"><path d="${sideP(1)}"/></clipPath><clipPath id="${id('cal')}"><path d="${sideP(-1)}"/></clipPath>
+  <clipPath id="${id('chr')}"><path d="${handP(1)}"/></clipPath><clipPath id="${id('chl')}"><path d="${handP(-1)}"/></clipPath>
+  <linearGradient id="${id('gskin')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk}"/><stop offset=".55" stop-color="${sk}"/><stop offset="1" stop-color="color-mix(in srgb,${sk} 88%,#5a2a18)"/></linearGradient>
+  <radialGradient id="${id('gf')}" cx=".46" cy=".42" r=".66"><stop offset="0" stop-color="${skL}"/><stop offset=".62" stop-color="${sk}"/><stop offset="1" stop-color="${skD}"/></radialGradient>
+  <linearGradient id="${id('gh')}" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="${hcL}"/><stop offset=".3" stop-color="${A.hc}"/><stop offset="1" stop-color="${hcD}"/></linearGradient>
+  <radialGradient id="${id('gi')}"><stop offset="0" stop-color="color-mix(in srgb,${A.eye} 55%,white)"/><stop offset=".55" stop-color="${A.eye}"/><stop offset="1" stop-color="color-mix(in srgb,${A.eye} 45%,black)"/></radialGradient>
+  <linearGradient id="${id('gw')}" x1="0" x2="1"><stop offset="0" stop-color="#e2d6d0"/><stop offset=".3" stop-color="#fbf8f5"/><stop offset=".7" stop-color="#fbf8f5"/><stop offset="1" stop-color="#e2d6d0"/></linearGradient>
+  <linearGradient id="${id('glip')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="color-mix(in srgb,${lip} 80%,black)"/><stop offset=".45" stop-color="${lip}"/><stop offset="1" stop-color="color-mix(in srgb,${lip} 85%,white)"/></linearGradient>
+  <linearGradient id="${id('gt')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="color-mix(in srgb,var(--main) 85%,white)"/><stop offset="1" stop-color="color-mix(in srgb,var(--main) 78%,black)"/></linearGradient>
+  <linearGradient id="${id('gsh')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dce1"/></linearGradient>
+  <filter id="${id('bl')}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <filter id="${id('bs')}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
   </defs>
-  <ellipse cx="100" cy="389" rx="${46+f*10}" ry="5" fill="var(--ink)" opacity=".1"/>
+  <ellipse cx="100" cy="389" rx="${46+f*10}" ry="5" fill="var(--ink)" opacity=".12" filter="${u('bs')}"/>
   <g class="fig"><g class="breath">
   ${hb}
-  <g>${arm(1)}${arm(-1)}</g>
-  <path d="${d}" fill="${sk}"/>
-  <g clip-path="url(#${id('cb')})">
-   <path d="${d}" fill="url(#${id('gs')})"/>
-   <g filter="url(#${id('bl')})" fill="none" stroke-linecap="round">
-    <ellipse cx="${c}" cy="80" rx="${N+3}" ry="5" fill="${skD}" stroke="none" opacity=".45"/>
-    <path d="M${c+ct} 262L${c+16} 300M${c-ct} 262L${c-16} 300" stroke="#fff" stroke-width="7" opacity=".16"/>
-    <path d="M${c+16} 332L${c+16.5} 360M${c-16} 332L${c-16.5} 360" stroke="#fff" stroke-width="5" opacity=".14"/>
-    <path d="M${c+gi+1} 262L${c+16-kw+3} 302M${c-gi-1} 262L${c-16+kw-3} 302" stroke="#000" stroke-width="5" opacity=".14"/>
+  <path d="${d}" fill="${u('gskin')}"/>
+  <g clip-path="${u('cb')}">
+   <path d="${top}" fill="${u('gt')}"/>
+   <path d="M${c-S} ${fem?150:150}Q${c} ${fem?156:154} ${c+S} 150" fill="none" stroke="#000" stroke-width=".8" opacity="${fem?.18:0}"/>
+   <path d="M${c-W-3} 182q4 2 7 1M${c+W+3} 182q-4 2 -7 1M${c-W-2} 189q5 2 9 1M${c+W+2} 189q-5 2 -9 1" fill="none" stroke="#000" stroke-width=".7" opacity=".18"/>
+   <rect x="0" y="${sh0}" width="200" height="${sh1-sh0}" fill="color-mix(in srgb,var(--ink) 86%,var(--main))"/>
+   <rect x="0" y="${sh0}" width="200" height="6" fill="#000" opacity=".28"/><rect x="0" y="${sh0+6}" width="200" height="1" fill="#fff" opacity=".12"/>
+   ${[1,-1].map(sg=>`<path d="M${c+sg*(H-2.5)} ${sh0+7}C${c+sg*(TO-1)} ${sh0+28} ${c+sg*(TO-2)} ${sh1-10} ${c+sg*(TO-3)} ${sh1}" fill="none" stroke="var(--main)" stroke-width="1.6"/>`).join('')}
+   <path d="M${c} ${sh0+7}L${c} ${sh0+30}" stroke="#000" stroke-width="1" opacity=".35"/>
+   <rect x="0" y="${sh1-3}" width="200" height="3" fill="#000" opacity=".22"/>
+   <g filter="${u('bl')}" fill="none" stroke-linecap="round">
+    <ellipse cx="${c}" cy="77.5" rx="${N+1}" ry="3.6" fill="${DK}" stroke="none" opacity=".26"/>
+    ${[1,-1].map(sg=>{const X=v=>(c+sg*v).toFixed(1);return `<path d="M${X(S-7)} 104L${X(C-4)} 124L${X(BU-4)} 136L${X(U-4)} 152L${X(W-3.5)} 176L${X(HH-4)} 196L${X(H-5)} 216" stroke="${DK}" stroke-width="7" opacity=".24"/>
+     <path d="M${X(C*.38)} 104L${X(C*.42)} 140" stroke="#fff" stroke-width="9" opacity=".11"/>
+     <path d="M${X(3)} 147Q${X(BU*.55)} ${fem?156:153} ${X(BU-3)} 145" stroke="${DK}" stroke-width="3" opacity="${fem?.26:.1+.22*m}"/>
+     <path d="M${X(ct)} 246L${X(15.5)} 296" stroke="#fff" stroke-width="7" opacity=".15"/>
+     <path d="M${X(gi+1.5)} 250L${X(16-kw+3)} 300" stroke="${DK}" stroke-width="5" opacity=".18"/>
+     <path d="M${X(TO-1)} 244L${X(16+kw)} 300" stroke="${DK}" stroke-width="4" opacity=".14"/>
+     <ellipse cx="${X(15.8)}" cy="301" rx="3.6" ry="4.6" fill="#fff" stroke="none" opacity=".16"/>
+     <path d="M${X(16-kw+2)} 309Q${X(16)} 312 ${X(16+kw-2)} 309" stroke="${DK}" stroke-width="2.4" opacity=".22"/>
+     <path d="M${X(15.2)} 318L${X(15)} 364" stroke="#fff" stroke-width="3" opacity=".15"/>
+     <path d="M${X(16+cw)} 322L${X(16+an+.5)} 366" stroke="${DK}" stroke-width="4" opacity=".16"/>`}).join('')}
+    <path d="M${c} 244L${c} 262" stroke="${DK}" stroke-width="5" opacity=".35"/>
    </g>
-   <path d="M${c-4} 93C${c-9} 95 ${c-15} 95 ${c-S+12} 96M${c+4} 93C${c+9} 95 ${c+15} 95 ${c+S-12} 96" fill="none" stroke="${skD}" stroke-width=".9" opacity=".45"/>
-   <path d="M${c+16-kw+2} 300Q${c+16} 306 ${c+16+kw-2} 300M${c-16-kw+2} 300Q${c-16} 306 ${c-16+kw-2} 300" fill="none" stroke="${skD}" stroke-width=".8" opacity=".35"/>
-   <path d="M${c+ct-2} ${sh1+4}C${c+ct+1} ${sh1+18} ${c+ct-1} 288 ${c+15} 298M${c-ct+2} ${sh1+4}C${c-ct-1} ${sh1+18} ${c-ct+1} 288 ${c-15} 298" fill="none" stroke="${skD}" stroke-width=".8" opacity="${quad}"/>
-   <path d="${top}" fill="url(#${id('gt')})"/><path d="${top}" fill="url(#${id('gs')})"/>
-   ${fem?`<path d="M${c-S+12} 168Q${c} 176 ${c+S-12} 168" fill="none" stroke="#000" stroke-width="1" opacity=".15"/>`:`<path d="M${c} 104L${c} 200" stroke="#000" stroke-width=".6" opacity=".08"/>`}
-   <rect x="0" y="${sh0}" width="200" height="${sh1-sh0}" fill="color-mix(in srgb,var(--ink) 86%,var(--main))"/><rect x="0" y="${sh0}" width="200" height="6" fill="#000" opacity=".25"/>
-   <path d="M${c} ${sh0+6}L${c} ${sh0+38}" stroke="#000" stroke-width="1" opacity=".3"/><rect x="0" y="${sh0}" width="200" height="${sh1-sh0}" fill="url(#${id('gs')})"/>
+   ${[1,-1].map(sg=>{const X=v=>(c+sg*v).toFixed(1);return `<path d="M${X(3.5)} 92.5C${X(8)} 94.6 ${X(14)} 94.6 ${X(S-11)} 96" fill="none" stroke="${skD}" stroke-width=".9" opacity=".5"/>
+    <path d="M${X(N*.6)} 76C${X(N*.4)} 82 ${X(2)} 88 ${X(1)} 91" fill="none" stroke="${skD}" stroke-width=".6" opacity=".35"/>
+    <path d="M${X(ct+1)} ${sh1+3}C${X(ct+3.5)} ${sh1+16} ${X(ct)} 286 ${X(15.5)} 297" fill="none" stroke="${skD}" stroke-width=".8" opacity="${quad}"/>
+    <path d="M${X(16+cw*.6)} 322C${X(16+cw*.9)} 332 ${X(16+cw*.6)} 342 ${X(16+an)} 352" fill="none" stroke="${skD}" stroke-width=".7" opacity="${.12+.3*m}"/>`}).join('')}
   </g>
-  <g>${[1,-1].map(sg=>`<path d="M${c+sg*(16-an-2)} 386C${c+sg*(16-an-2)} 376 ${c+sg*(16+an+3)} 375 ${c+sg*(16+an+4)} 384L${c+sg*(16+an+4)} 389L${c+sg*(16-an-2)} 389Z" fill="#f4f4f6"/><path d="M${c+sg*(16-an-2)} 388L${c+sg*(16+an+4)} 388" stroke="#9aa0a8" stroke-width="2"/>`).join('')}</g>
+  ${shoes}
+  ${arm(1)}${arm(-1)}
   <g class="head">
-   <ellipse cx="${c-19}" cy="51" rx="3.2" ry="5.5" fill="${sk}"/><ellipse cx="${c+19}" cy="51" rx="3.2" ry="5.5" fill="${sk}"/>
-   <path d="M${c-19} 46C${c-19} 21 ${c+19} 21 ${c+19} 46C${c+19} 61 ${c+9} ${fem?71:73} ${c} ${fem?72:74}C${c-9} ${fem?71:73} ${c-19} 61 ${c-19} 46Z" fill="url(#${id('gf')})"/>
-   ${fem?`<ellipse cx="${c-11}" cy="58" rx="4" ry="2.4" fill="#e06a7a" opacity=".16"/><ellipse cx="${c+11}" cy="58" rx="4" ry="2.4" fill="#e06a7a" opacity=".16"/>`:''}
-   ${brow(ex1)}${brow(ex2)}
-   <g class="eyes">${eye(ex1)}${eye(ex2)}</g>
-   <path d="M${c-.5} 50C${c-1.5} 54 ${c-3} 56 ${c-2.6} 58.2Q${c} 59.6 ${c+2.6} 58.2" fill="none" stroke="${skD}" stroke-width=".9" stroke-linecap="round" opacity=".7"/>
-   <path d="M${c-5.2} 64.2Q${c-2} 62.4 ${c} 63.4Q${c+2} 62.4 ${c+5.2} 64.2Q${c+2.5} ${fem?67.6:66.6} ${c} ${fem?67.8:66.8}Q${c-2.5} ${fem?67.6:66.6} ${c-5.2} 64.2Z" fill="color-mix(in srgb,${sk} 55%,#a8455a)"/>
-   <path d="M${c-5} 64.3Q${c} 65.2 ${c+5} 64.3" stroke="color-mix(in srgb,${sk} 40%,#5a2030)" stroke-width=".6" fill="none"/>
+   ${ears}
+   <path d="${face}" fill="${u('gf')}"/>
+   <g clip-path="${u('cf')}">
+    <g filter="${u('bl')}" fill="none" stroke-linecap="round">
+     <path d="M${c-18} 36L${c-17} 58M${c+18} 36L${c+17} 58" stroke="${DK}" stroke-width="5" opacity=".18"/>
+     <path d="M${c-15} 57Q${c-11} 61 ${c-7} 60M${c+15} 57Q${c+11} 61 ${c+7} 60" stroke="${DK}" stroke-width="3" opacity="${fem?.1:.16}"/>
+     <path d="M${c-jaw} 66Q${c} 76 ${c+jaw} 66" stroke="${DK}" stroke-width="4" opacity=".16"/>
+     <path d="M${c-6} 33Q${c} 31 ${c+6} 33" stroke="#fff" stroke-width="5" opacity=".18"/>
+     <path d="M${c-11.5} 46Q${c-7.6} 44 ${c-3.6} 46.5M${c+3.6} 46.5Q${c+7.6} 44 ${c+11.5} 46" stroke="${DK}" stroke-width="3" opacity=".2"/>
+     <path d="M${c-.2} 47L${c-.2} 56" stroke="#fff" stroke-width="1.8" opacity=".28"/>
+     <path d="M${c-2.6} 52Q${c-3.4} 56 ${c-3} 58.5M${c+2.6} 52Q${c+3.4} 56 ${c+3} 58.5" stroke="${DK}" stroke-width="1.6" opacity=".22"/>
+     <path d="M${c-3} 69.5Q${c} 71 ${c+3} 69.5" stroke="${DK}" stroke-width="2.2" opacity=".2"/>
+     <ellipse cx="${c}" cy="72" rx="3" ry="1.4" fill="#fff" stroke="none" opacity=".14"/>
+     <path d="M${c-17} 40Q${c} 33 ${c+17} 40" stroke="${DK}" stroke-width="4" opacity="${A.hair==='chauve'||A.hair==='rases'?0:.12}"/>
+    </g>
+    ${fem?`<ellipse cx="${c-11.5}" cy="57.5" rx="4.2" ry="2.6" fill="#e0606f" opacity=".14" filter="${u('bs')}"/><ellipse cx="${c+11.5}" cy="57.5" rx="4.2" ry="2.6" fill="#e0606f" opacity=".14" filter="${u('bs')}"/>`:''}
+   </g>
+   ${brow(e1,-1)}${brow(e2,1)}
+   <g class="eyes">${eye(e1,-1)}${eye(e2,1)}</g>
+   <path d="M${c-1.9} 57.4Q${c-3.3} 58.6 ${c-2.4} 59.4Q${c-1.2} 59.6 ${c-.6} 59M${c+1.9} 57.4Q${c+3.3} 58.6 ${c+2.4} 59.4Q${c+1.2} 59.6 ${c+.6} 59" fill="none" stroke="${skD}" stroke-width=".75" stroke-linecap="round"/>
+   <ellipse cx="${c-1.2}" cy="58.9" rx=".85" ry=".45" fill="${skDD}" opacity=".6"/><ellipse cx="${c+1.2}" cy="58.9" rx=".85" ry=".45" fill="${skDD}" opacity=".6"/>
+   <ellipse cx="${c}" cy="57.2" rx="1.2" ry=".8" fill="#fff" opacity=".22"/>
+   <path d="M${c-.9} 60.4L${c-1.1} 62.6M${c+.9} 60.4L${c+1.1} 62.6" stroke="${skD}" stroke-width=".4" opacity=".4"/>
+   <path d="M${c-5.4} 64.2Q${c-2.5} ${fem?62.2:62.8} ${c-.9} 63.2Q${c} 62.6 ${c+.9} 63.2Q${c+2.5} ${fem?62.2:62.8} ${c+5.4} 64.2Q${c} 64.9 ${c-5.4} 64.2Z" fill="${u('glip')}"/>
+   <path d="M${c-5.4} 64.2Q${c} 65 ${c+5.4} 64.2Q${c+3} ${fem?68.2:67.2} ${c} ${fem?68.4:67.4}Q${c-3} ${fem?68.2:67.2} ${c-5.4} 64.2Z" fill="${lip}"/>
+   <path d="M${c-5.6} 64.2Q${c} 65.1 ${c+5.6} 64.2" fill="none" stroke="color-mix(in srgb,${lip} 50%,#2a0a10)" stroke-width=".7" stroke-linecap="round"/>
+   <ellipse cx="${c+.6}" cy="${fem?66.3:65.8}" rx="1.9" ry=".55" fill="#fff" opacity="${fem?.32:.18}"/>
    ${hf}
   </g></g></g></svg>`;
 }
