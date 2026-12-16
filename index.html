@@ -233,6 +233,10 @@ header .wrap{display:block;max-width:720px}
 details.tips summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none;display:flex;justify-content:space-between}
 details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] summary::after{content:'–'}
 [hidden]{display:none!important}
+.avs .drag{touch-action:pan-y;cursor:ew-resize}
+.avr input{width:100%;height:36px}
+.avt{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:-4px}
+
 .quote{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:22px;padding:14px 12px 14px 16px;margin-top:18px;box-shadow:var(--sh)}
 .quote .qm{width:28px;height:28px;flex:none;color:var(--main)}
 .quote>div{flex:1}.quote .ql{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
@@ -992,7 +996,7 @@ function body(sx,bmi,m,uid,pref){
   const sk=A.skin,skD=`color-mix(in srgb,${sk} 72%,#3a1a10)`,skL=`color-mix(in srgb,${sk} 80%,white)`;
   const arm=sg=>{const X=v=>c+sg*v,o=[[ax+au,104],[ex+af+1+au*.25,140],[ex+af+.5,168],[wx+af,224],[wx-af+.5,226],[ex-af-.5,168],[ax-au*.6,132],[ax-au,108]];
     return `<path d="${smooth(o.map(([x,y])=>[X(x),y]))}" fill="url(#${id('gl')})"/><path d="${smooth(o.map(([x,y])=>[X(x),y]))}" fill="${sk}" opacity=".55"/><ellipse cx="${X(wx+.3)}" cy="235" rx="${af+1.6}" ry="9.5" fill="${sk}"/><path d="M${X(wx-af+1)} 238l0 5M${X(wx)} 239l0 5.5M${X(wx+af-1)} 238l0 5" stroke="${skD}" stroke-width=".6" opacity=".5"/>`
-      +(m>.2?`<path d="M${X(ax+au*.2)} 118C${X(ax+au*.9)} 132 ${X(ax+au*.7)} 150 ${X(ex)} 160" fill="none" stroke="${skD}" stroke-width=".8" opacity="${.15+.35*m}"/>`:'')};
+      +`<path d="M${X(ax+au*.2)} 118C${X(ax+au*.9)} 132 ${X(ax+au*.7)} 150 ${X(ex)} 160" fill="none" stroke="${skD}" stroke-width=".8" opacity="${m>.2?.15+.35*m:0}"/>`};
   const ct=(TO+gi)/2,top=fem?`M${c-S+10} 99L${c-11} 95Q${c} 112 ${c+11} 95L${c+S-10} 99L${c+S+12} 130L${c+S+12} 196L${c-S-12} 196L${c-S-12} 130Z`:`M${c-S-2} 96L${c-10} 92Q${c} 102 ${c+10} 92L${c+S+2} 96L${c+S+14} 214L${c-S-14} 214Z`;
   const sh0=fem?200:208,sh1=fem?268:282;
   const [hb,hf]=hairSVG(A.hair,c,`url(#${id('gh')})`,`color-mix(in srgb,${A.hc} 55%,black)`);
@@ -1000,7 +1004,7 @@ function body(sx,bmi,m,uid,pref){
   const eye=x=>`<ellipse cx="${x}" cy="${ey}" rx="3.9" ry="2.3" fill="#fbfaf8"/><circle cx="${x}" cy="${ey}" r="1.9" fill="${A.eye}"/><circle cx="${x}" cy="${ey}" r=".85" fill="#111"/><circle cx="${x+.6}" cy="${ey-.6}" r=".45" fill="#fff"/><path d="M${x-4.2} ${ey+.2}Q${x} ${ey-3.6} ${x+4.2} ${ey+.2}" fill="none" stroke="#2a1a14" stroke-width="${fem?1.1:.8}" stroke-linecap="round"/>`;
   const brow=x=>`<path d="M${x-4.5} ${fem?43.6:44}Q${x} ${fem?41.4:42.2} ${x+4.5} ${fem?43.4:43.6}" fill="none" stroke="color-mix(in srgb,${A.hair==='chauve'?'#3b2619':A.hc} 80%,black)" stroke-width="${fem?1.1:1.6}" stroke-linecap="round"/>`;
   const quad=Math.min(.45,.12+.35*m+(f<0?-f*.4:0));
-  return `<svg viewBox="0 0 200 400" class="body" role="img" aria-label="Silhouette"><defs>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" class="body" role="img" aria-label="Silhouette"><defs>
   <clipPath id="${id('cb')}"><path d="${d}"/></clipPath>
   <linearGradient id="${id('gs')}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset=".2" stop-color="#000" stop-opacity=".04"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset=".8" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
   <linearGradient id="${id('gl')}" x1="0" x2="1"><stop offset="0" stop-color="${skD}"/><stop offset=".45" stop-color="${skL}"/><stop offset="1" stop-color="${skD}"/></linearGradient>
@@ -1045,26 +1049,37 @@ function body(sx,bmi,m,uid,pref){
 }
 function caloNums(){const c=st.profile.calc;if(!c||!c.sx||!+c.a||!+c.h||!+c.w||!+c.l)return null;const bmr=10*c.w+6.25*c.h-5*c.a+(c.sx==='f'?-161:5),tdee=Math.round(bmr*c.l/10)*10,fl=c.sx==='f'?1300:1600,o=CALO[goal()].o,d=o.some(x=>String(x[0])===String(c.d))?+c.d:CALO[goal()].def;return {tdee,tgt:d>0?Math.max(fl,tdee-d):tdee-d}}
 let avWk=null;
+let AV=null;
+function avAt(n){const {cur,rate,minW,left,g}=AV,D=rate*7700/7;let x=cur;const step=k=>{const e=D-25*(cur-x);return e*Math.sign(D)<=0?0:e*k*7/7700};
+  for(let i=0;i<Math.floor(n);i++)x-=step(1);x-=step(n-Math.floor(n));const w=rate>0?Math.max(Math.min(cur,minW),x):x;
+  const gain=Math.max(0,w-cur),pr=n/Math.max(left,1),m=g==='masse'?Math.min(1,.35*pr+gain/5):g==='perte'?.25*pr:.15*pr;return {w,m}}
+function avCap(n){const {cur,left}=AV,{w}=avAt(n),d=w-cur,dd=Math.abs(d)<.05?'stable':(d>0?'+':'−')+num(Math.abs(d),1)+' kg',k=Math.round(n);
+  return `<b>${num(w,1)} kg</b><span>${n>=left-.05&&rawWeek()<=LEN()?'Fin du programme':k<1?'Aujourd\'hui':'Dans '+k+' semaine'+(k>1?'s':'')} · ${dd}</span>`}
+function morph(a,b){if(a.tagName!==b.tagName||a.children.length!==b.children.length){a.replaceWith(b.cloneNode(true));return}
+  for(const at of b.attributes)if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value);
+  for(let i=0;i<b.children.length;i++)morph(a.children[i],b.children[i])}
+let avRaf=0;
+function avUpdate(){cancelAnimationFrame(avRaf);avRaf=requestAnimationFrame(()=>{const fg=document.querySelector('#av .avs figure:nth-child(2)');if(!fg||!AV)return;
+  const {w,m}=avAt(avWk),svg=new DOMParser().parseFromString(body(AV.sx,w/AV.h2,m,'R'),'image/svg+xml').documentElement,old=fg.querySelector('svg');
+  if(old)morph(old,svg);fg.querySelector('figcaption').innerHTML=avCap(avWk)})}
 function renderAvatar(){
   const c=st.profile.calc||{},h=+c.h,ws=Object.values(st.weights).sort((a,b)=>a.date.localeCompare(b.date));
   const cur=ws.length?+ws[ws.length-1].kg:+c.w;
-  $('avedit').hidden=!(c.sx&&h&&cur);if(!c.sx||!h||!cur){$('avsub').textContent='';$('av').innerHTML='<p class="mute" style="margin:8px 0 12px">Indique ton sexe, ta taille et ton poids dans Réglages pour voir ta silhouette et son évolution.</p><a class="btn p" href="#reglages">Compléter mon profil</a>';return}
+  $('avedit').hidden=!(c.sx&&h&&cur);
+  if(!c.sx||!h||!cur){AV=null;$('avsub').textContent='';$('av').innerHTML='<p class="mute" style="margin:8px 0 12px">Indique ton sexe, ta taille et ton poids dans Réglages pour voir ta silhouette et son évolution.</p><a class="btn p" href="#reglages">Compléter mon profil</a>';return}
   const g=goal(),cn=caloNums(),h2=(h/100)**2;
   let rate=cn?(cn.tdee-cn.tgt)*7/7700:{perte:.4,cardio:.1,masse:-.25}[g];
   if(rate>0)rate=Math.min(rate,cur*.01);else rate=Math.max(rate,-.4);
   const left=rawWeek()>LEN()?4:Math.max(1,LEN()-rawWeek()+1);
   if(avWk===null||avWk>left)avWk=left;
-  const minW=20*h2,proj=n=>{let x=cur;const D=rate*7700/7;for(let i=0;i<n;i++){const e=D-25*(cur-x);if(e*Math.sign(D)<=0)break;x-=e*7/7700}return rate>0?Math.max(Math.min(cur,minW),x):x};
-  const pw=proj(avWk),gain=Math.max(0,pw-cur),pr=avWk/Math.max(left,1);
-  const m1=g==='masse'?Math.min(1,.35*pr+gain/5):g==='perte'?.25*pr:.15*pr;
-  const d=pw-cur,dd=Math.abs(d)<.05?'stable':(d>0?'+':'−')+num(Math.abs(d),1)+' kg';
-  const first=ws.length>1?+ws[0].kg:null;
+  AV={cur,rate,minW:20*h2,left,g,sx:c.sx,h2};
+  const first=ws.length>1?+ws[0].kg:null,{w:pw,m:m1}=avAt(avWk);
   $('avsub').textContent=`${c.sx==='f'?'Femme':'Homme'}${+c.a?' · '+c.a+' ans':''} · ${h} cm`;
-  const uid=++avN;
-  $('av').innerHTML=`<div class="avs"><figure>${body(c.sx,cur/h2,0,uid+'a')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
-  <figure>${body(c.sx,pw/h2,m1,uid+'b')}<figcaption><b>${num(pw,1)} kg</b><span>${avWk===left&&rawWeek()<=LEN()?'Fin du programme':'Dans '+avWk+' semaine'+(avWk>1?'s':'')} · ${dd}</span></figcaption></figure></div>
-  <label class="avr">Voir l'évolution semaine par semaine<input type="range" id="avw" min="1" max="${left}" value="${avWk}"></label>
-  <p class="small mute" style="margin:6px 0 0">Projection indicative${cn?' basée sur ton objectif calorique':''} (${GOALS[g].n.toLowerCase()}${rate>0?', environ '+num(rate,2)+' kg perdus par semaine':rate<0?', environ '+num(-rate,2)+' kg pris par semaine':''}). Ton vrai poids, noté dans le Journal, la met à jour.</p>`;
+  $('av').innerHTML=`<div class="avs"><figure>${body(c.sx,cur/h2,0,'L')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
+  <figure class="drag">${body(c.sx,pw/h2,m1,'R')}<figcaption>${avCap(avWk)}</figcaption></figure></div>
+  <label class="avr">Glisse pour voir ton évolution<input type="range" id="avw" min="0" max="${left}" step="0.05" value="${avWk}"></label>
+  <div class="avt"><span>Aujourd'hui</span><span>${rawWeek()<=LEN()?'Fin du programme':'Dans '+left+' semaines'}</span></div>
+  <p class="small mute" style="margin:6px 0 0">Projection indicative${cn?' basée sur ton objectif calorique':''} (${GOALS[g].n.toLowerCase()}${rate>0?', environ '+num(rate,2)+' kg perdus par semaine au début':rate<0?', environ '+num(-rate,2)+' kg pris par semaine au début':''}). Tu peux aussi glisser ton doigt sur la silhouette de droite.</p>`;
 }
 /* avatar */
 function avSex(){const c=st.profile.calc||{};return c.sx==='h'?'h':'f'}
@@ -1085,7 +1100,11 @@ $('avdlg').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.avh)avSave({hair:t.dataset.avh});else if(t.dataset.avc)avSave({hc:t.dataset.avc});else if(t.dataset.ave)avSave({eye:t.dataset.ave});else if(t.dataset.avs)avSave({skin:t.dataset.avs})});
 $('avdlg').addEventListener('input',e=>{if(e.target.id==='avhcx')avSave({hc:e.target.value})});
 
-document.addEventListener('input',e=>{if(e.target.id==='avw'){avWk=+e.target.value;renderAvatar();const r=$('avw');if(r)r.focus()}});
+document.addEventListener('input',e=>{if(e.target.id==='avw'){avWk=+e.target.value;avUpdate()}});
+{let sx0=null,v0=0;const av=()=>$('av');
+ av().addEventListener('pointerdown',e=>{const f=e.target.closest('.drag');if(!f||!AV)return;sx0=e.clientX;v0=avWk;f.setPointerCapture(e.pointerId)});
+ av().addEventListener('pointermove',e=>{if(sx0===null||!AV)return;const wd=av().clientWidth||300;avWk=Math.max(0,Math.min(AV.left,v0+(e.clientX-sx0)/wd*AV.left*1.6));const r=$('avw');if(r)r.value=avWk;avUpdate()});
+ const end=()=>{sx0=null};av().addEventListener('pointerup',end);av().addEventListener('pointercancel',end)}
 
 /* ---------- journal ---------- */
 function renderJournal(){
