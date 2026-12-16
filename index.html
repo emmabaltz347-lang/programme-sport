@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mon programme maison</title>
-<meta name="claude:search" content="Application de sport à la maison adaptée à son objectif (perte de poids, full cardio ou prise de masse) et à la durée choisie, aux couleurs personnalisables. On y planifie ses séances du mois dans un calendrier, on lance une séance guidée avec minuteur et figures animées, on note ses marches en kilomètres ou en pas, et on suit sa progression sur des graphiques d'entraînement, de marche et de poids. Ressemble à une appli de coaching fitness ou à un carnet d'entraînement.">
+<meta name="claude:search" content="Application de sport à la maison avec rappels de séance personnalisés, adaptée à son objectif (perte de poids, full cardio ou prise de masse) et à la durée choisie, aux couleurs personnalisables. On y planifie ses séances du mois dans un calendrier, on lance une séance guidée avec minuteur et figures animées, on note ses marches en kilomètres ou en pas, et on suit sa progression sur des graphiques d'entraînement, de marche et de poids. Ressemble à une appli de coaching fitness ou à un carnet d'entraînement.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#c2185b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -138,6 +138,15 @@ input[type=color]{padding:4px;height:48px;cursor:pointer}
 .goals{display:grid;gap:10px}
 .goals label{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font-size:16px;cursor:pointer}
 .goals label:has(input:checked){border-color:var(--main);background:var(--soft)}
+.dsel{display:grid;gap:8px}
+.dsel>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.dsel>div.on{border-color:var(--main);background:var(--soft)}
+.dsel label{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:40px}
+.dsel input[type=time]{min-height:40px;padding:4px 8px;width:118px}
+.dsel input[type=checkbox]{flex:none}.dsel label{white-space:nowrap}
+.dsel input[type=time]:disabled{opacity:.35}
+.rem{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}
+.rem .row{flex-wrap:nowrap}.rem select{flex:1}
 .goals input{margin-top:3px;width:22px;height:22px;min-height:0;flex:none;accent-color:var(--main)}
 body:not([data-view=accueil])>header{display:none}
 .mini{display:none;align-items:center;gap:10px;background:var(--hero);color:var(--onhero);padding:10px max(5vw,16px)}
@@ -158,7 +167,7 @@ body:not([data-view=accueil])>.mini{display:flex}.goals b{display:block;font-siz
 
 <a class="mini" href="#accueil" style="text-decoration:none"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="var(--onhero)"/><line x1="24" y1="96" x2="96" y2="96" stroke="var(--acc)" stroke-width="7" stroke-linecap="round"/><path d="M62 38L57 50L44 76L64 77L62 94M57 50L68 51L82 51" stroke="var(--hero)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="62" cy="30" r="11" fill="var(--hero)"/></svg><b>Mon programme maison</b></a>
 <nav class="tabs" id="tabs">
-  <a href="#accueil">Accueil</a><a href="#planning">Planning</a><a href="#progression">Progression</a><a href="#journal">Journal</a><a href="#exercices">Exercices</a><a href="#calories">Calories</a><a href="#reglages">Réglages</a>
+  <a href="#accueil">Accueil</a><a href="#planning">Planning</a><a href="#progression">Progression</a><a href="#journal">Journal</a><a href="#exercices">Exercices</a><a href="#calories">Calories</a><a href="#notifications">Notifications</a><a href="#reglages">Réglages</a>
 </nav>
 
 <main>
@@ -277,6 +286,29 @@ body:not([data-view=accueil])>.mini{display:flex}.goals b{display:block;font-siz
   </div>
 </div></section>
 
+<section class="view band" id="v-notifications"><div class="wrap">
+  <h2>Mes notifications</h2>
+  <p class="mute" style="margin:6px 0 18px">Choisis quand être prévenu·e avant chaque séance, et la phrase qui te motivera. Tes jours et heures de séance se règlent dans Réglages.</p>
+  <div class="two">
+    <div class="card" style="display:grid;gap:12px">
+      <label style="color:var(--ink);font-size:17px;display:block"><input type="checkbox" id="non"> <b>Activer les rappels</b></label>
+      <div id="nperm" class="small"></div>
+      <div class="list" id="nlist"></div>
+      <button type="button" id="nadd">+ Ajouter un rappel</button>
+      <div><div class="small mute" style="font-weight:700;margin-bottom:6px">Idées de phrases (touche pour l'ajouter au rappel sélectionné)</div><div class="chips" id="nideas"></div></div>
+      <button type="button" class="p" id="ntest">Tester une notification</button>
+    </div>
+    <div style="display:grid;gap:20px">
+      <div class="card"><h3>Prochains rappels</h3><div class="list" id="nnext" style="margin-top:10px"></div></div>
+      <div class="card"><h3>Être prévenu·e même app fermée</h3>
+        <p style="margin:6px 0 10px">Un site web ne peut pas envoyer de notification quand il est fermé. La solution la plus fiable : ajouter tes séances et tes rappels à l'agenda de ton téléphone. C'est lui qui te préviendra, à l'heure exacte, avec ta phrase.</p>
+        <button type="button" class="y" id="nics">Ajouter mes séances à mon agenda</button>
+        <p class="small mute" style="margin:10px 0 0" id="nicsnote">Sur iPhone, si rien ne se passe depuis l'icône de l'écran d'accueil, ouvre l'app dans Safari et touche à nouveau ce bouton. Refais-le si tu changes tes jours, tes heures ou tes rappels.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
 <section class="view band" id="v-reglages"><div class="wrap">
   <h2>Réglages du programme</h2>
   <form class="card form" id="sets" style="margin-top:14px;max-width:640px">
@@ -284,7 +316,8 @@ body:not([data-view=accueil])>.mini{display:flex}.goals b{display:block;font-siz
     <p class="small mute" style="margin:8px 0 0">Les séances A, B et C, la progression et le calcul des calories s'adaptent à ton objectif. Ton historique est conservé.</p></div>
     <label>Durée du programme<select id="sw"></select></label>
     <label>Date de début<input type="date" id="sd"></label>
-    <label>Séances par semaine<select id="sf"><option value="3">3 séances</option><option value="4">4 séances</option><option value="5">5 séances</option></select></label>
+    <div class="full"><div class="small mute" style="font-weight:700;margin-bottom:6px">Mes jours et heures de séance</div><div class="dsel" id="daysel"></div>
+    <p class="small mute" style="margin:8px 0 0" id="dselnote"></p></div>
     <label class="full" style="color:var(--ink);font-size:16px;display:block"><input type="checkbox" id="sb"> Bips sonores pendant les séances</label>
   </form>
   <div class="card" style="margin-top:20px;max-width:640px">
@@ -352,7 +385,8 @@ body:not([data-view=accueil])>.mini{display:flex}.goals b{display:block;font-siz
 <dialog id="more" aria-label="Plus de pages"><div class="row sp"><h2>Plus</h2><button id="morex" aria-label="Fermer">✕</button></div>
   <a href="#exercices"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg><div>Exercices<span>Toutes les figures animées et les démos vidéo</span></div></a>
   <a href="#calories"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z"/></svg><div>Calories<span>Ton objectif du jour et les conseils anti-faim</span></div></a>
-  <a href="#reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><div>Réglages<span>Objectif, durée, rythme, couleurs, sauvegarde</span></div></a>
+  <a href="#notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><div>Notifications<span>Tes rappels et tes phrases de motivation</span></div></a>
+  <a href="#reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><div>Réglages<span>Objectif, durée, jours et heures, couleurs, sauvegarde</span></div></a>
 </dialog>
 
 <dialog id="setup"><form id="setupform" style="display:grid;gap:14px">
@@ -361,7 +395,7 @@ body:not([data-view=accueil])>.mini{display:flex}.goals b{display:block;font-siz
   <div><div class="small mute" style="font-weight:700;margin-bottom:6px">Ton objectif</div><div class="goals" id="sgoals"></div></div>
   <div class="form">
     <label>Durée<select id="sw2"></select></label>
-    <label>Séances par semaine<select id="sf2"><option value="3">3 séances</option><option value="4">4 séances</option><option value="5">5 séances</option></select></label>
+    <label>Séances par semaine (jours et heures modifiables ensuite)<select id="sf2"><option value="3">3 séances</option><option value="4">4 séances</option><option value="5">5 séances</option></select></label>
     <label class="full">Date de début<input type="date" id="sd2"></label>
   </div>
   <button class="p" type="submit">C'est parti</button>
@@ -561,7 +595,13 @@ async function migrate(){if(migrated)return;migrated=true;
 const $=id=>document.getElementById(id);
 function rawWeek(){const s=parse(st.profile.start);return Math.floor((monday(new Date())-monday(s))/(7*864e5))+1}
 function weekNo(){return Math.max(1,Math.min(LEN(),rawWeek()))}
-function template(ds){if(ds<st.profile.start)return null;return (PLAN[st.profile.freq]||PLAN[5])[parse(ds).getDay()]||null}
+const ORDER=[1,2,3,4,5,6,0],DNAME=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const okT=t=>/^\d\d:\d\d$/.test(t||'');
+function days(){const d=st.profile.days;if(d&&typeof d==='object'){const o={};for(const k of ORDER)if(d[k]&&okT(d[k]))o[k]=d[k];if(Object.keys(o).length)return o}const o={};for(const k of Object.keys(PLAN[st.profile.freq]||PLAN[5]))o[k]='18:00';return o}
+function FREQ(){return Object.keys(days()).length}
+function letterOf(dow){const sel=ORDER.filter(k=>k in days());const i=sel.indexOf(+dow);return i<0?null:'ABC'[i%3]}
+function template(ds){if(ds<st.profile.start)return null;return letterOf(parse(ds).getDay())}
+function timeOf(ds){return days()[parse(ds).getDay()]||null}
 function planned(ds){return template(ds)}
 function monthDays(y,m){const n=new Date(y,m+1,0).getDate(),o=[];for(let d=1;d<=n;d++)o.push(y+'-'+pad(m+1)+'-'+pad(d));return o}
 function monthMap(y,m){const o={};for(const ds of monthDays(y,m)){const t=template(ds);if(t)o[ds]=t}return o}
@@ -594,9 +634,9 @@ function calHTML(y,m,big){
 function renderToday(){
   const w=weekNo(),ds=todayS(),k=planned(ds),wl=weekLogs(),done=new Set(logsOn(ds).map(x=>x[1].type));
   const nb=wl.filter(l=>l.type!=='M').length,wkm=wl.reduce((s,l)=>s+(l.type==='M'?kmOf(l):0),0);
-  let h=`<div class="row sp"><b>Semaine ${w} sur ${LEN()}</b><span>${nb} / ${st.profile.freq} séances · ${num(wkm,1)} km de marche cette semaine</span></div>`;
+  let h=`<div class="row sp"><b>Semaine ${w} sur ${LEN()}</b><span>${nb} / ${FREQ()} séances · ${num(wkm,1)} km de marche cette semaine</span></div>`;
   if(k&&k!=='M'){
-    h+=`<h2 style="margin-top:10px">Aujourd'hui : séance ${k}${done.has(k)?' ✓':''}</h2><p style="margin:4px 0 12px">${SES[k].n} · ${SES[k].tag.toLowerCase()} · environ ${dur(steps(k,w,true))} min avec l'échauffement</p>`;
+    h+=`<h2 style="margin-top:10px">Aujourd'hui${timeOf(ds)?' à '+timeOf(ds).replace(':','h'):''} : séance ${k}${done.has(k)?' ✓':''}</h2><p style="margin:4px 0 12px">${SES[k].n} · ${SES[k].tag.toLowerCase()} · environ ${dur(steps(k,w,true))} min avec l'échauffement</p>`;
     h+=`<div class="row">${done.has(k)?`<button class="y" data-toggle="${k}" data-ds="${ds}">✓ Faite · toucher pour décocher</button>`:`<button class="y" data-go="${k}">Commencer la séance ${k}</button><button class="gh" data-toggle="${k}" data-ds="${ds}">Je l'ai déjà faite</button>`}<button class="gh" data-walk="${ds}">Ajouter une marche</button></div>`;
   }else if(k==='M'){
     h+=`<h2 style="margin-top:10px">Aujourd'hui : marche${done.has('M')?' ✓':''}</h2><p style="margin:4px 0 12px">30 à 45 min à allure soutenue. Note tes km ou tes pas.</p><div class="row"><button class="y" data-walk="${ds}">Ajouter ma marche</button><button class="gh" data-go="A">Faire la séance A</button></div>`;
@@ -628,7 +668,7 @@ function renderHome(){
   const recent=Object.entries(st.logs).sort((a,b)=>b[1].date.localeCompare(a[1].date)||b[0].localeCompare(a[0])).slice(0,3);
   const ids=Object.keys(EX).filter(x=>!['marche','marchesp','hanches'].includes(x));if(!tipEx)tipEx=ids[(new Date().getDate())%ids.length];
   const cards=[
-    ['planning',`<div class="lab">Cette semaine</div><div class="big">${wsDone} / ${st.profile.freq}</div><div>séances faites${wKm?` · ${num(wKm,1)} km de marche`:''}</div><div class="bar"><i style="width:${Math.min(100,wsDone/st.profile.freq*100)}%"></i></div>`,'Voir le planning'],
+    ['planning',`<div class="lab">Cette semaine</div><div class="big">${wsDone} / ${FREQ()}</div><div>séances faites${wKm?` · ${num(wKm,1)} km de marche`:''}</div><div class="bar"><i style="width:${Math.min(100,wsDone/FREQ()*100)}%"></i></div>`,'Voir le planning'],
     ['planning',next?`<div class="lab">Prochaine séance</div><div class="row" style="gap:8px"><i class="tag t${next.p}">${next.p}</i><b style="font-size:20px">${esc(SES[next.p].n)}</b></div><div>${next.ds===today?'Aujourd\'hui':esc(fmtLong(next.ds))} · ${SES[next.p].tag.toLowerCase()} · ${dur(steps(next.p,w,true))} min</div>`:'<div class="lab">Prochaine séance</div><div>Aucune séance prévue ces 14 prochains jours.</div>','Choisir et commencer une séance'],
     ['planning',`<div class="lab">Programme</div><div class="big">Semaine ${w}<span style="font-size:.5em;color:var(--mute)"> / ${LEN()}</span></div><div>${rawWeek()>LEN()?'Programme terminé, bravo ! Relance-le ou allonge sa durée dans Réglages.':esc(ph.t)}</div><div class="bar"><i style="width:${w/LEN()*100}%"></i></div>`,'Voir les séances'],
     ['planning',`<div class="lab">${esc(monthName(n))}</div><div class="big">${mDone} / ${mPlan}</div><div>séances faites sur les prévues · ${num(mKm,1)} km marchés</div>`,'Voir le calendrier'],
@@ -733,7 +773,7 @@ const cs=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(
 function renderCharts(){
   if(!$('v-progression').classList.contains('on'))return;
   const ws=weeks(),lab=ws.map(w=>w.lab);
-  bars($('ch1'),lab,ws.map(w=>[{v:w.A,c:'var(--cA)'},{v:w.B,c:'var(--cB)'},{v:w.C,c:'var(--cC)'}]),{target:st.profile.freq,f:v=>num(v,v%1?1:0),empty:'Tes séances apparaîtront ici'});
+  bars($('ch1'),lab,ws.map(w=>[{v:w.A,c:'var(--cA)'},{v:w.B,c:'var(--cB)'},{v:w.C,c:'var(--cC)'}]),{target:FREQ(),f:v=>num(v,v%1?1:0),empty:'Tes séances apparaîtront ici'});
   bars($('ch2'),lab,ws.map(w=>[{v:w.ms,c:'var(--cA)'},{v:w.mw,c:'var(--cM)'}]),{f:v=>num(v),empty:'Tes minutes d\'entraînement apparaîtront ici'});
   bars($('ch3'),lab,ws.map(w=>[{v:unit==='km'?w.km:w.st,c:'var(--cM)'}]),{f:unit==='km'?(v=>num(v,v<10&&v%1?1:0)):kfmt,empty:'Ajoute une marche pour voir ce graphique'});
   wchart($('ch4'));
@@ -748,7 +788,7 @@ function renderStats(){
   const dw=ws.length>1?ws[ws.length-1].kg-ws[0].kg:null;
   let streak=0;{const days=new Set(all.map(l=>ymd(monday(parse(l.date)))));let m=monday(new Date());if(!days.has(ymd(m)))m.setDate(m.getDate()-7);while(days.has(ymd(m))){streak++;m.setDate(m.getDate()-7)}}
   const wl=weekLogs();
-  $('stats').innerHTML=[['Séances cette semaine',wl.filter(l=>l.type!=='M').length+' / '+st.profile.freq],['Séances au total',ses.length],['Km marchés au total',num(wk.reduce((s,l)=>s+kmOf(l),0),1)],['Pas cette semaine',num(wl.filter(l=>l.type==='M').reduce((s,l)=>s+stepsOf(l),0))],['Semaines actives d\'affilée',streak],['Évolution du poids',dw===null?'·':(dw>0?'+':'')+num(dw,1)+' kg']]
+  $('stats').innerHTML=[['Séances cette semaine',wl.filter(l=>l.type!=='M').length+' / '+FREQ()],['Séances au total',ses.length],['Km marchés au total',num(wk.reduce((s,l)=>s+kmOf(l),0),1)],['Pas cette semaine',num(wl.filter(l=>l.type==='M').reduce((s,l)=>s+stepsOf(l),0))],['Semaines actives d\'affilée',streak],['Évolution du poids',dw===null?'·':(dw>0?'+':'')+num(dw,1)+' kg']]
     .map(([a,b])=>`<div class="card"><div>${a}</div><div class="big">${esc(b)}</div></div>`).join('');
 }
 
@@ -792,7 +832,69 @@ function fillCalc(){const c=st.profile.calc;if(!c)return;const m={cs:'sx',ca:'a'
 const DURS=[4,6,8,10,12,16];
 function goalsHTML(name,cur){return Object.entries(GOALS).map(([k,g])=>`<label><input type="radio" name="${name}" value="${k}"${k===cur?' checked':''}><div><b>${g.n}</b><span>${g.d}</span></div></label>`).join('')}
 function fillGoal(){const g=goal();if(!$('goals').contains(document.activeElement))$('goals').innerHTML=goalsHTML('goal',g);if(!$('sw').options.length)$('sw').innerHTML=DURS.map(d=>`<option value="${d}">${d} semaines</option>`).join('');$('sw').value=String(LEN());$('sub').textContent=GOALS[g].sub+' · '+LEN()+' semaines · sans matériel'}
-function fillSets(){$('me').checked=st.profile.easy!==false;$('mj').checked=!!st.profile.nojump;if(document.activeElement!==$('sd'))$('sd').value=st.profile.start;$('sf').value=String(st.profile.freq);$('sb').checked=st.profile.beep!==false}
+function fillDays(){
+  const box=$('daysel');if(box.contains(document.activeElement))return;const d=days();
+  box.innerHTML=ORDER.map(k=>`<div class="${k in d?'on':''}"><label><input type="checkbox" data-dd="${k}"${k in d?' checked':''}> ${DNAME[k]}${k in d?` <span class="tag t${letterOf(k)}">${letterOf(k)}</span>`:''}</label><input type="time" data-dt="${k}" value="${d[k]||'18:00'}"${k in d?'':' disabled'} aria-label="Heure ${DNAME[k]}"></div>`).join('');
+  $('dselnote').textContent=`${Object.keys(d).length} séance${Object.keys(d).length>1?'s':''} par semaine. Les séances A, B et C s'enchaînent dans l'ordre de tes jours.`;
+}
+function readDays(){const o={};for(const c of $('daysel').querySelectorAll('[data-dd]'))if(c.checked){const t=$('daysel').querySelector(`[data-dt="${c.dataset.dd}"]`).value;o[c.dataset.dd]=okT(t)?t:'18:00'}return o}
+
+/* ---------- notifications ---------- */
+const WHEN=[[5,'5 min avant'],[10,'10 min avant'],[15,'15 min avant'],[30,'30 min avant'],[45,'45 min avant'],[60,'1 h avant'],[120,'2 h avant'],[180,'3 h avant'],[240,'4 h avant'],[360,'6 h avant'],[480,'8 h avant'],[600,'10 h avant'],[720,'12 h avant'],[1440,'La veille (24 h avant)']];
+const IDEAS=['Tu ne regretteras jamais une séance faite.','30 minutes pour toi, tu le mérites.','Chaque séance te rapproche de ton objectif.','Pas besoin de motivation, juste de commencer.','Enfile ta tenue, le plus dur est fait.','Tu te remercieras ce soir.','Petit à petit, tu deviens plus forte chaque semaine.'];
+const DEFN={on:false,list:[{id:'r1',before:60,msg:'Dans 1 h, c\'est ton moment. Prépare ta tenue !'},{id:'r2',before:600,msg:'Séance prévue aujourd\'hui : chaque séance te rapproche de ton objectif.'}]};
+function notif(){const n=st.profile.notif;return n&&Array.isArray(n.list)?n:DEFN}
+const whenLabel=m=>(WHEN.find(w=>w[0]===+m)||[0,m+' min avant'])[1];
+let nSel=0,nT=0;
+function fillNotif(){
+  const n=notif();$('non').checked=!!n.on;
+  const P=typeof Notification==='undefined'?'none':Notification.permission;
+  $('nperm').innerHTML=P==='granted'?'<span>Notifications autorisées sur cet appareil.</span>':P==='denied'?'<span>Notifications bloquées : autorise-les dans les réglages de ton téléphone pour ce site.</span>':P==='none'?'<span>Cet appareil ou ce navigateur ne gère pas les notifications web. Utilise l\'ajout à l\'agenda.</span>':'<button type="button" class="p" id="nask">Autoriser les notifications</button>';
+  if(!$('nlist').contains(document.activeElement)){
+    $('nlist').innerHTML=n.list.map((r,i)=>`<div class="rem" data-ri="${i}" style="${i===nSel?'border-color:var(--main)':''}"><div class="row"><select data-rw="${i}" aria-label="Quand">${WHEN.map(([v,l])=>`<option value="${v}"${v===+r.before?' selected':''}>${l}</option>`).join('')}</select><button type="button" data-rdel="${i}" aria-label="Supprimer ce rappel">✕</button></div><input data-rm="${i}" maxlength="140" value="${esc(r.msg)}" placeholder="Ta phrase de motivation" aria-label="Phrase"></div>`).join('')||'<p class="mute" style="margin:0">Aucun rappel. Ajoute-en un.</p>';
+  }
+  $('nideas').innerHTML=IDEAS.map((t,i)=>`<button type="button" class="chip" style="min-height:36px;font-weight:600" data-idea="${i}">${esc(t)}</button>`).join('');
+  const up=upcoming(5);
+  $('nnext').innerHTML=!n.on?'<p class="mute" style="margin:0">Les rappels sont désactivés.</p>':up.length?up.map(u=>`<div class="item"><i class="tag t${u.p}">${u.p}</i><div><b>${esc(new Date(u.at).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</b><br><span class="small mute">${esc(u.r.msg||'Séance '+u.p)}</span></div><span></span></div>`).join(''):'<p class="mute" style="margin:0">Aucun rappel dans les 8 prochains jours.</p>';
+}
+function readNotif(){const list=[...$('nlist').querySelectorAll('.rem')].map((el,i)=>({id:(notif().list[i]||{}).id||'r'+Date.now()+i,before:+el.querySelector('select').value,msg:el.querySelector('input').value.slice(0,140)}));return {on:$('non').checked,list}}
+function saveNotif(n,now){st.profile=Object.assign({},st.profile,{notif:n});clearTimeout(nT);nT=setTimeout(()=>put('profile',st.profile),now?0:700);schedule()}
+function sessionAt(ds){const t=timeOf(ds);if(!t)return null;const d=parse(ds);const[h,m]=t.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()}
+function upcoming(n){
+  const out=[],now=Date.now(),nt=notif();if(!nt.on)return out;
+  for(let i=0;i<9;i++){const d=new Date();d.setDate(d.getDate()+i);const ds=ymd(d),p=planned(ds);if(!p||logsOn(ds).some(([,l])=>l.type===p))continue;const at0=sessionAt(ds);if(!at0)continue;
+    for(const r of nt.list){const at=at0-r.before*60000;if(at>now)out.push({at,r,p,ds,at0})}}
+  return out.sort((a,b)=>a.at-b.at).slice(0,n);
+}
+function fired(k){try{const f=JSON.parse(localStorage.getItem('prog-fired')||'{}');if(f[k])return true;f[k]=Date.now();for(const x in f)if(Date.now()-f[x]>9*864e5)delete f[x];localStorage.setItem('prog-fired',JSON.stringify(f))}catch(e){}return false}
+function showNotif(title,body,tag){
+  toast(title+' · '+body);
+  try{if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
+    const o={body,icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:tag||'rappel'};
+    if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(()=>new Notification(title,o));else new Notification(title,o)}catch(e){}
+}
+let timers=[];
+function schedule(){
+  for(const t of timers)clearTimeout(t);timers=[];
+  for(const u of upcoming(20)){const wait=u.at-Date.now();if(wait>36*3600e3)continue;
+    timers.push(setTimeout(()=>{if(fired(u.ds+u.r.id))return;showNotif(`Séance ${u.p} à ${new Date(u.at0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`,u.r.msg||SES[u.p].n,u.ds+u.r.id)},Math.max(0,wait)))}
+}
+function icsText(){
+  const esc2=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+  const st0=parse(st.profile.start),end=new Date(st0);end.setDate(end.getDate()+LEN()*7);end.setHours(23,59,0,0);
+  const from=new Date(Math.max(Date.now(),st0.getTime()));from.setHours(0,0,0,0);const nt=notif();
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mon programme maison//FR','CALSCALE:GREGORIAN','X-WR-CALNAME:Mon programme maison'];
+  for(const[k,t]of Object.entries(days())){
+    const d=new Date(from);while(d.getDay()!==+k)d.setDate(d.getDate()+1);const[h,m]=t.split(':').map(Number);d.setHours(h,m,0,0);if(d>end)continue;
+    const p=letterOf(k),w=weekNo();
+    L.push('BEGIN:VEVENT','UID:prog-maison-'+k+'-'+st.profile.start+'@programme-sport','DTSTAMP:'+f(new Date()),'DTSTART:'+f(d),'DURATION:PT'+dur(steps(p,w,true))+'M','RRULE:FREQ=WEEKLY;UNTIL='+f(end),'SUMMARY:'+esc2('Séance '+p+' · '+SES[p].n),'DESCRIPTION:'+esc2(SES[p].d+' Ouvre Mon programme maison pour la séance guidée.'));
+    if(nt.on)for(const r of nt.list)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc2(r.msg||'Séance '+p),'TRIGGER:-PT'+(+r.before)+'M','END:VALARM');
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR');return L.join('\r\n');
+}
+function fillSets(){$('me').checked=st.profile.easy!==false;$('mj').checked=!!st.profile.nojump;if(document.activeElement!==$('sd'))$('sd').value=st.profile.start;fillDays();$('sb').checked=st.profile.beep!==false}
 
 const PRESETS=[['Framboise','#c2185b','#ffd23f'],['Corail','#e2504a','#ffd23f'],['Pêche','#e8784d','#2d3047'],['Rose poudré','#d4728f','#5a2340'],['Lavande','#7b5cc4','#ffd166'],['Océan','#1f6fb2','#ffc94a'],['Menthe','#14907a','#ffcf56'],['Nuit','#2b2d42','#ff5c8a']];
 const DEF=PRESETS[0];
@@ -820,16 +922,16 @@ function fillColors(){
 }
 let colT=0;
 function setColors(main,acc,now){st.profile=Object.assign({},st.profile,{colors:{main,acc}});applyColors();fillColors();clearTimeout(colT);colT=setTimeout(()=>put('profile',st.profile),now?0:700)}
-function render(){SES=GOALS[goal()].S;if(st.profile.setup&&$('setup').open)$('setup').close();applyColors();fillColors();fillGoal();renderToday();renderHome();renderSessions();renderPlanning();renderStats();renderCharts();renderJournal();fillCalc();calc();fillSets();if($('day').open)renderDay()}
+function render(){SES=GOALS[goal()].S;fillNotif();schedule();if(st.profile.setup&&$('setup').open)$('setup').close();applyColors();fillColors();fillGoal();renderToday();renderHome();renderSessions();renderPlanning();renderStats();renderCharts();renderJournal();fillCalc();calc();fillSets();if($('day').open)renderDay()}
 
 /* ---------- navigation ---------- */
-const views=['accueil','planning','progression','journal','exercices','calories','reglages'],alias={seance:'accueil',suivi:'journal'};
+const views=['accueil','planning','progression','journal','exercices','calories','notifications','reglages'],alias={seance:'accueil',suivi:'journal'};
 function route(){
   let h=location.hash.slice(1);h=alias[h]||h;const v=views.includes(h)?h:'accueil';
   if(document.body.dataset.view!==v){document.body.dataset.view=v;scrollTo(0,0)}
   for(const x of views)$('v-'+x).classList.toggle('on',x===v);
   for(const a of document.querySelectorAll('#tabs a,#bnav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
-  $('bmore').toggleAttribute('aria-current',['exercices','calories','reglages'].includes(v));
+  $('bmore').toggleAttribute('aria-current',['exercices','calories','notifications','reglages'].includes(v));
   if(v==='exercices'&&!$('lib').firstChild)renderLib();
   if(v==='progression')renderCharts();
 }
@@ -917,12 +1019,30 @@ $('addwalk').onsubmit=e=>{e.preventDefault();const w=walkData($('kd').value,$('k
 $('addw').onsubmit=e=>{e.preventDefault();const kg=Math.round(+$('wk').value*10)/10;put('w'+Date.now(),{date:$('wd').value,kg});$('wk').value='';toast('Pesée ajoutée')};
 let ct=0;$('calc').addEventListener('input',()=>{calc();clearTimeout(ct);ct=setTimeout(saveCalc,1200)});
 $('modes').addEventListener('change',()=>{put('profile',Object.assign({},st.profile,{easy:$('me').checked,nojump:$('mj').checked}))});
-$('sets').addEventListener('change',()=>{const g=($('goals').querySelector('input:checked')||{}).value||goal(),chg=g!==goal();put('profile',Object.assign({},st.profile,{goal:g,weeks:+$('sw').value,start:$('sd').value||st.profile.start,freq:+$('sf').value,beep:$('sb').checked,setup:1}));$('herofig').innerHTML='';if(chg)toast('Programme adapté : '+GOALS[g].n.toLowerCase())});
+$('sets').addEventListener('change',()=>{const g=($('goals').querySelector('input:checked')||{}).value||goal(),chg=g!==goal();put('profile',Object.assign({},st.profile,{goal:g,weeks:+$('sw').value,start:$('sd').value||st.profile.start,days:readDays(),freq:Object.keys(readDays()).length||FREQ(),beep:$('sb').checked,setup:1}));$('herofig').innerHTML='';if(chg)toast('Programme adapté : '+GOALS[g].n.toLowerCase())});
 $('bmore').onclick=()=>$('more').showModal();
+$('daysel').addEventListener('change',e=>{const c=e.target.closest('[data-dd]');if(c){const t=$('daysel').querySelector(`[data-dt="${c.dataset.dd}"]`);t.disabled=!c.checked;c.closest('div').classList.toggle('on',c.checked)}if(c&&!Object.keys(readDays()).length){c.checked=true;toast('Garde au moins un jour de séance');return}});
+$('daysel').addEventListener('focusout',()=>setTimeout(()=>{if(!$('daysel').contains(document.activeElement))fillDays()},0));
+$('non').onchange=()=>{const n=readNotif();saveNotif(n,1);if(n.on&&typeof Notification!=='undefined'&&Notification.permission==='default')askPerm();fillNotif()};
+$('nlist').addEventListener('input',()=>saveNotif(readNotif()));
+$('nlist').addEventListener('change',()=>{saveNotif(readNotif(),1)});
+$('nlist').addEventListener('focusin',e=>{const r=e.target.closest('.rem');if(r){nSel=+r.dataset.ri;for(const x of $('nlist').children)x.style.borderColor=x===r?'var(--main)':''}});
+$('nlist').addEventListener('focusout',()=>setTimeout(()=>{if(!$('nlist').contains(document.activeElement))fillNotif()},0));
+$('nlist').addEventListener('click',e=>{const d=e.target.closest('[data-rdel]');if(!d)return;const n=readNotif(),old=notif();n.list.splice(+d.dataset.rdel,1);nSel=0;$('nlist').innerHTML='';saveNotif(n,1);fillNotif();toast('Rappel supprimé',()=>{saveNotif(old,1);fillNotif()})});
+$('nadd').onclick=()=>{const n=readNotif();n.list.push({id:'r'+Date.now(),before:30,msg:''});nSel=n.list.length-1;saveNotif(n,1);$('nlist').innerHTML='';fillNotif();const i=$('nlist').querySelector(`[data-rm="${nSel}"]`);if(i)i.focus()};
+$('nideas').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(!b)return;const n=readNotif();if(!n.list.length)n.list.push({id:'r'+Date.now(),before:60,msg:''});const i=Math.min(nSel,n.list.length-1);n.list[i].msg=IDEAS[+b.dataset.idea];saveNotif(n,1);$('nlist').innerHTML='';fillNotif();toast('Phrase ajoutée au rappel « '+whenLabel(n.list[i].before)+' »')});
+async function askPerm(){try{if(typeof Notification==='undefined')return;await Notification.requestPermission()}catch(e){}fillNotif()}
+$('nperm').addEventListener('click',e=>{if(e.target.closest('#nask'))askPerm()});
+$('ntest').onclick=()=>{const r=notif().list[nSel]||notif().list[0]||{msg:'Prête pour ta séance ?'};const k=planned(todayS())||'A';showNotif(`Séance ${k} · ${SES[k].n}`,r.msg||'Prête pour ta séance ?','test')};
+$('nics').onclick=()=>{
+  if(/claude\.ai|claudeusercontent/.test(location.hostname)){$('nicsnote').textContent='Le téléchargement est bloqué dans la version Claude : fais-le depuis l\'app installée sur ton téléphone.';return}
+  try{const b=new Blob([icsText()],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='mes-seances.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Ouvre le fichier pour l\'ajouter à ton agenda')}catch(e){$('nicsnote').textContent='Impossible de créer le fichier sur cet appareil.'}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
 $('morex').onclick=()=>$('more').close();
 $('more').addEventListener('click',e=>{if(e.target.closest('a')||e.target===$('more'))$('more').close()});
 function maybeSetup(){if(st.profile.setup||pl)return;$('sgoals').innerHTML=goalsHTML('sgoal',goal());$('sw2').innerHTML=DURS.map(d=>`<option value="${d}">${d} semaines</option>`).join('');$('sw2').value=String(LEN());$('sf2').value=String(st.profile.freq);$('sd2').value=st.profile.start;if(!$('setup').open)$('setup').showModal()}
-$('setupform').onsubmit=e=>{e.preventDefault();const g=($('sgoals').querySelector('input:checked')||{}).value||'perte';put('profile',Object.assign({},st.profile,{goal:g,weeks:+$('sw2').value,freq:+$('sf2').value,start:$('sd2').value||st.profile.start,setup:1}));$('setup').close();$('herofig').innerHTML='';toast('Programme prêt : '+GOALS[g].n.toLowerCase())};
+$('setupform').onsubmit=e=>{e.preventDefault();const g=($('sgoals').querySelector('input:checked')||{}).value||'perte';const fq=+$('sf2').value,dd={};for(const k of Object.keys(PLAN[fq]||PLAN[5]))dd[k]='18:00';put('profile',Object.assign({},st.profile,{goal:g,weeks:+$('sw2').value,freq:fq,days:dd,start:$('sd2').value||st.profile.start,setup:1}));$('setup').close();$('herofig').innerHTML='';toast('Programme prêt : '+GOALS[g].n.toLowerCase())};
 $('setup').addEventListener('cancel',e=>e.preventDefault());
 
 $('colors').addEventListener('input',()=>setColors($('cm').value,$('cy').value));
