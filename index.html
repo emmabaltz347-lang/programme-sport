@@ -1322,14 +1322,20 @@ function mhStats(X){const {nV,L}=MH,n=100,S={tw:new Float32Array(n),tz0:new Floa
     else{const k=l-3;S.lc[k][b]+=x;S.ln[k][b]++;S.lz0[k][b]=Math.min(S.lz0[k][b],z);S.lz1[k][b]=Math.max(S.lz1[k][b],z)}}
   for(const k of [0,1])for(let b=0;b<n;b++)if(S.ln[k][b])S.lc[k][b]/=S.ln[k][b];
   for(let i=0;i<nV;i++){const l=L[i];if(l!==3&&l!==4)continue;const k=l-3,b=Math.max(0,Math.min(n-1,Math.round((MB-X[i*3+1])/4)));S.lw[k][b]=Math.max(S.lw[k][b],Math.abs(X[i*3]-S.lc[k][b]))}
+  // lissage : comble les tranches vides puis moyenne glissante, pour des contours sans marches
+  const sm=(a,ok)=>{const o=Float32Array.from(a);let last=-1;for(let b=0;b<n;b++)if(ok(b)){if(last<0)for(let q=0;q<b;q++)o[q]=a[b];else for(let q=last+1;q<b;q++)o[q]=a[last]+(a[b]-a[last])*(q-last)/(b-last);last=b}if(last>=0)for(let q=last+1;q<n;q++)o[q]=a[last];
+    for(let it=0;it<3;it++){const t=Float32Array.from(o);for(let b=1;b<n-1;b++)o[b]=(t[b-1]+2*t[b]+t[b+1])/4}return o};
+  const okT=b=>S.tz0[b]<1e8;S.tzc=sm(S.tz0.map((v,b)=>okT(b)?(v+S.tz1[b])/2:0),okT);S.tw=sm(S.tw,okT);
+  S.lzc=[0,1].map(k=>sm(S.lz0[k].map((v,b)=>S.ln[k][b]?(v+S.lz1[k][b])/2:0),b=>S.ln[k][b]>0));S.lc=[0,1].map(k=>sm(S.lc[k],b=>S.ln[k][b]>0));S.hasL=[0,1].map(k=>S.ln[k].some(v=>v>0));
   return S}
+const sv=(a,my)=>{const f=Math.max(0,Math.min(98.999,my/4)),b=Math.floor(f);return a[b]+(a[b+1]-a[b])*(f-b)};
 const B3C=new Map();
 function body3d(sx,bmi,m,A){const key=[sx,bmi.toFixed(3),m.toFixed(3),JSON.stringify(A),JSON.stringify(PH&&PH.z||0),JSON.stringify(SIDE||0),css3('--main')].join('|');if(B3C.has(key))return B3C.get(key);if(B3C.size>6)B3C.clear();const R=body3dX(sx,bmi,m,A);B3C.set(key,R);return R}
 function body3dX(sx,bmi,m,A){
   const fem=sx!=='h',Z=PH&&PH.z?PH:null,Dz=SIDE&&SIDE.d?{z:SIDE.d}:null,zw=y=>zMul(Z,y),zd=y=>Dz?zMul(Dz,y):1+(zw(y)-1)*.5;
   const X=mhShape(sx,bmi,m),S=mhStats(X),{nV,L,I}=MH,bin=my=>Math.max(0,Math.min(99,Math.round(my/4)));
   const skin=hex3(A.skin),hair=hex3(A.hc),eye=hex3(A.eye),main=css3('--main'),dark=[.15,.15,.18],shoe=[.93,.93,.94];
-  const top0=fem?112:100,top1=fem?184:224,bot0=fem?194:214,lend=fem?340:292,col=new Float32Array(nV*3);
+  const top0=fem?112:100,top1=fem?184:224,bot0=fem?194:214,lend=fem?340:292,col=new Float32Array(nV*3),reg=new Float32Array(nV*3);
   // coiffure : on replie dans la tête la partie de la chevelure qui dépasse la longueur choisie
   const hs=A.hair,cut={longs:999,boucles:96,carre:84}[hs]||-1;
   let hx=0,hy=0,hz=0,hn=0;for(let i=0;i<nV;i++)if(L[i]===6&&MB-X[i*3+1]<60){hx+=X[i*3];hy+=X[i*3+1];hz+=X[i*3+2];hn++}hx/=hn||1;hy/=hn||1;hz/=hn||1;
@@ -1337,48 +1343,50 @@ function body3dX(sx,bmi,m,A){
   for(let i=0;i<nV;i++){const j=i*3,l=L[i],my=MB-X[j+1],y2=to2d(my),aw=AW[i]/255,lw=LW[i]/255;let c=skin;
     if(l<=4){const b=bin(my);let x=X[j],z=X[j+2];
       // tronc : largeur/profondeur de la zone, autour de l'axe du corps
-      if(my>=86&&aw<.98){const f=sstep((my-86)/12),k=1+(zw(y2)-1)*f,kd=1+(zd(y2)-1)*f,zc=(S.tz0[b]+S.tz1[b])/2;let tx=x*k,tz=zc+(z-zc)*kd;
+      if(my>=86&&aw<.98){const f=sstep((my-86)/12),k=1+(zw(y2)-1)*f,kd=1+(zd(y2)-1)*f,zc=sv(S.tzc,my);let tx=x*k,tz=zc+(z-zc)*kd;
         // jambes : autour du centre de chaque jambe, avec transition douce vers le tronc
-        if(lw>0){const k2=x<0?0:1,cx=S.lc[k2][b]||x,zc2=S.ln[k2][b]?(S.lz0[k2][b]+S.lz1[k2][b])/2:zc,lx=cx+(x-cx)*zw(y2),lz=zc2+(z-zc2)*zd(y2);tx+=(lx-tx)*lw;tz+=(lz-tz)*lw}
+        if(lw>0){const k2=x<0?0:1,cx=S.hasL[k2]?sv(S.lc[k2],my):x,zc2=S.hasL[k2]?sv(S.lzc[k2],my):zc,lx=cx+(x-cx)*zw(y2),lz=zc2+(z-zc2)*zd(y2);tx+=(lx-tx)*lw;tz+=(lz-tz)*lw}
         x=x+(tx-x)*(1-aw);z=z+(tz-z)*(1-aw)}
       // bras : rapprochés du corps (rotation autour de l'épaule) et écartés si le tronc s'élargit
       if(aw>0){const sg=Math.sign(x)||1,px=sg*36.4,py=291.5,dx=x-px,dy=X[j+1]-py,an=-sg*.42*aw,ca=Math.cos(an),sa=Math.sin(an);x=px+dx*ca-dy*sa;X[j+1]=py+dx*sa+dy*ca;
-        const b2=bin(MB-X[j+1]),y3=to2d(MB-X[j+1]);if(MB-X[j+1]>100&&MB-X[j+1]<230)x+=sg*S.tw[b2]*(zw(y3)-1)*aw}
+        const y3=to2d(MB-X[j+1]);if(MB-X[j+1]>100&&MB-X[j+1]<230)x+=sg*sv(S.tw,MB-X[j+1])*(zw(y3)-1)*aw}
       X[j]=x;X[j+2]=z;
-      const mix=(a,b,t)=>t<=0?a:t>=1?b:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],t0=z>0?top0:top0-6;
-      if(aw>.5)c=fem?skin:mix(main,skin,sstep((y2-111)/5));
-      else if(l===0||lw<.5)c=mix(mix(skin,main,sstep((y2-t0+2)/4)*sstep((top1-y2+2)/4)),dark,sstep((y2-bot0+2)/4));
-      else c=my>376?shoe:mix(dark,skin,sstep((y2-lend+2)/4))}
-    else if(l===5){c=[.95,.95,.95]}
+      reg[j]=y2;{const isA=aw>.5,isL=!isA&&l!==0&&lw>=.5;reg[j+1]=!isA&&!isL?1:0;reg[j+2]=isL?1:isA&&!fem?-1:0}c=my>376&&l>2?shoe:skin}
+    else if(l===5){c=skin}
     else if(l===6){c=hair;{const dx=X[j]-hx,dy=X[j+1]-hy,dz=X[j+2]-hz,r=Math.hypot(dx,dy,dz)||1,k=1+1.6/r;X[j]=hx+dx*k;X[j+1]=hy+dy*k;X[j+2]=hz+dz*k}
       if(hs==='chauve'||my>cut||(X[j+2]>hz+6&&my>41)){X[j]=hx+(X[j]-hx)*.2;X[j+1]=hy;X[j+2]=hz+(X[j+2]-hz)*.2;c=skin}}
     col[j]=c[0];col[j+1]=c[1];col[j+2]=c[2]}
   // yeux : iris au centre de la face avant de chaque œil
   {const ec=[[0,0,0,0],[0,0,0,0]];for(let i=0;i<nV;i++)if(L[i]===5){const k=X[i*3]<0?0:1;ec[k][0]+=X[i*3];ec[k][1]+=X[i*3+1];ec[k][2]+=X[i*3+2];ec[k][3]++}
    for(const e of ec){e[0]/=e[3]||1;e[1]/=e[3]||1;e[2]/=e[3]||1}
-   for(let i=0;i<nV;i++)if(L[i]===5){const e=ec[X[i*3]<0?0:1],dx=X[i*3]-e[0],dy=X[i*3+1]-e[1],dz=X[i*3+2]-e[2],r=Math.hypot(dx,dy,dz)||1,f=dz/r,c=f>.86?[.06,.05,.05]:f>.62?eye:[.96,.96,.95];col.set(c,i*3)}}
-  const pos=Array.from(X),cl=Array.from(col),idx=Array.from(I);
+   // yeux fermés façon mannequin : on les ramène sous la peau, couleur peau
+   for(let i=0;i<nV;i++)if(L[i]===5){const e=ec[X[i*3]<0?0:1];for(let q=0;q<3;q++)X[i*3+q]=e[q]+(X[i*3+q]-e[q])*.9;X[i*3+2]-=.6}}
+  // visage adouci (traits lissés, façon mannequin de vitrine)
+  if(!MH.nb){const nb=Array.from({length:nV},()=>new Set());for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];nb[a].add(b).add(c);nb[b].add(a).add(c);nb[c].add(a).add(b)}MH.nb=nb.map(s=>Uint16Array.from(s))}
+  for(const [ya,yb,its] of [[30,74,4],[112,158,5]]){const fv=[];for(let i=0;i<nV;i++)if(L[i]===0&&AW[i]<20&&MB-X[i*3+1]<yb&&MB-X[i*3+1]>ya&&(ya<100||X[i*3+2]>0))fv.push(i);
+   for(let it=0;it<its;it++){const T=Float32Array.from(X);for(const i of fv){const nb=MH.nb[i];if(!nb.length)continue;let sx=0,sy=0,sz=0;for(const q of nb){sx+=T[q*3];sy+=T[q*3+1];sz+=T[q*3+2]}const k=.45;X[i*3]+=(sx/nb.length-T[i*3])*k;X[i*3+1]+=(sy/nb.length-T[i*3+1])*k;X[i*3+2]+=(sz/nb.length-T[i*3+2])*k}}}
+  const pos=Array.from(X),cl=Array.from(col),idx=Array.from(I),rg=Array.from(reg);
   // calotte de cheveux : copie du crâne, légèrement décollée, au-dessus d'une ligne de cheveux naturelle
   if(hs!=='chauve'){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<nV;i++)if(L[i]===0&&MB-X[i*3+1]<70&&!AW[i]){x0=Math.min(x0,X[i*3]);x1=Math.max(x1,X[i*3]);y0=Math.min(y0,X[i*3+1]);y1=Math.max(y1,X[i*3+1]);z0=Math.min(z0,X[i*3+2]);z1=Math.max(z1,X[i*3+2])}
     const cx=(x0+x1)/2,cy=MB-49,cz=(z0+z1)/2,rz=(z1-z0)/2,off=hs==='rases'?.5:hs==='boucles'?3:1.5,hc=hs==='rases'?[hair[0]*.6+skin[0]*.4,hair[1]*.6+skin[1]*.4,hair[2]*.6+skin[2]*.4]:hair,map=new Map();
     const inH=i=>{if(L[i]!==0||AW[i])return false;const my=MB-X[i*3+1];if(my>72)return false;const fw=Math.max(-1,Math.min(1,(X[i*3+2]-cz)/rz)),side=Math.abs(X[i*3]-cx)/((x1-x0)/2);return my<39+(1-fw)*13.5-(side>.85&&fw>-.2&&fw<.5?0:0)};
-    const vid=i=>{if(map.has(i))return map.get(i);const k=pos.length/3,dx=X[i*3]-cx,dy=X[i*3+1]-cy,dz=X[i*3+2]-cz,r=Math.hypot(dx,dy,dz)||1,f=1+off/r;pos.push(cx+dx*f,cy+dy*f,cz+dz*f);cl.push(...hc);map.set(i,k);return k};
+    const vid=i=>{if(map.has(i))return map.get(i);const k=pos.length/3,dx=X[i*3]-cx,dy=X[i*3+1]-cy,dz=X[i*3+2]-cz,r=Math.hypot(dx,dy,dz)||1,f=1+off/r;pos.push(cx+dx*f,cy+dy*f,cz+dz*f);cl.push(...hc);rg.push(0,0,0);map.set(i,k);return k};
     for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];if(inH(a)&&inH(b)&&inH(c))idx.push(vid(a),vid(b),vid(c))}}
   // queue de cheval / chignon
-  const addTube=(R,c,N=16)=>{const b0=pos.length/3;for(const [x,y,z,r] of R)for(let j=0;j<N;j++){const t=j/N*Math.PI*2;pos.push(x+r*Math.cos(t),y,z+r*Math.sin(t));cl.push(...c)}
+  const addTube=(R,c,N=16)=>{const b0=pos.length/3;for(const [x,y,z,r] of R)for(let j=0;j<N;j++){const t=j/N*Math.PI*2;pos.push(x+r*Math.cos(t),y,z+r*Math.sin(t));cl.push(...c);rg.push(0,0,0)}
     for(let i=0;i<R.length-1;i++)for(let j=0;j<N;j++){const a=b0+i*N+j,b=b0+i*N+(j+1)%N;idx.push(a,a+N,b,b,a+N,b+N)}};
   if(hs==='queue')addTube([[hx,hy+12,hz-19,1],[hx,hy+10,hz-21,5.5],[hx,hy+4,hz-22.5,6],[hx,hy-18,hz-21,4.5],[hx,hy-44,hz-16,2.6],[hx,hy-52,hz-14,.5]],hair);
   if(hs==='chignon')addTube([[hx,hy+12,hz-17,1],[hx,hy+11,hz-20,6],[hx,hy+6,hz-25,8.5],[hx,hy-1,hz-24,7.5],[hx,hy-5,hz-20,2]],hair);
   const P=new Float32Array(pos),n=new Float32Array(P.length),ix=new Uint16Array(idx);
   for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of [a,b,c]){n[k]+=nx;n[k+1]+=ny;n[k+2]+=nz}}
-  return {pos:P,nrm:n,col:new Float32Array(cl),idx:ix}}
+  return {pos:P,nrm:n,col:new Float32Array(cl),reg:new Float32Array(rg),idx:ix,bands:[top0,top1,bot0,lend],main,dark}}
 let G3=null,yaw3=.45,yawT=null;
 function gl3(cv){if(G3&&G3.cv===cv)return G3;const gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)return null;
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();
-  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c;uniform mat4 M;uniform vec2 R;varying vec3 vn,vc;void main(){vn=vec3(R.x*n.x+R.y*n.z,n.y,-R.y*n.x+R.x*n.z);vc=c;gl_Position=M*vec4(p,1.);}'));
-  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vn,vc;void main(){vec3 N=normalize(gl_FrontFacing?vn:-vn),L=normalize(vec3(.45,.55,.75)),V=vec3(0.,0.,1.),H=normalize(L+V);float d=max(dot(N,L),0.),h=.5+.5*N.y,rim=pow(1.-max(dot(N,V),0.),2.5),s=pow(max(dot(N,H),0.),36.)*.18;vec3 c=vc*(.34+.2*h+.62*d)+s+rim*.16*vec3(1.,.96,.92);gl_FragColor=vec4(c,1.);}'));
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c,k;uniform mat4 M;uniform vec2 R;varying vec3 vn,vc,vk;void main(){vn=vec3(R.x*n.x+R.y*n.z,n.y,-R.y*n.x+R.x*n.z);vc=c;vk=k;gl_Position=M*vec4(p,1.);}'));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision highp float;varying vec3 vn,vc,vk;uniform vec4 B;uniform vec3 Cm,Cd;void main(){vec3 col=vc;float a=.7,y=vk.x;vec3 tc=mix(mix(vc,Cm,smoothstep(B.x-a,B.x+a,y)*(1.-smoothstep(B.y-a,B.y+a,y))),Cd,smoothstep(B.z-a,B.z+a,y)),lc=mix(Cd,vc,smoothstep(B.w-a,B.w+a,y)),sc=mix(Cm,vc,smoothstep(111.-a,111.+a,y));float wT=clamp(vk.y,0.,1.),wL=clamp(vk.z,0.,1.),wS=clamp(-vk.z,0.,1.),wB=max(0.,1.-wT-wL-wS);col=(vc*wB+tc*wT+lc*wL+sc*wS)/(wB+wT+wL+wS+1e-4);vec3 N=normalize(gl_FrontFacing?vn:-vn),L=normalize(vec3(.4,.55,.75)),V=vec3(0.,0.,1.),H=normalize(L+V);float d=max(dot(N,L),0.),h=.5+.5*N.y,rim=pow(1.-max(dot(N,V),0.),3.),s=pow(max(dot(N,H),0.),24.)*.07;vec3 c=col*(.42+.18*h+.5*d)+s+rim*.1*vec3(1.,.97,.94);gl_FragColor=vec4(c,1.);}'));
   gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
-  G3={cv,gl,pr,b:{p:gl.createBuffer(),n:gl.createBuffer(),c:gl.createBuffer(),i:gl.createBuffer()},M:gl.getUniformLocation(pr,'M'),R:gl.getUniformLocation(pr,'R')};return G3}
+  G3={cv,gl,pr,b:{p:gl.createBuffer(),n:gl.createBuffer(),c:gl.createBuffer(),k:gl.createBuffer(),i:gl.createBuffer()},M:gl.getUniformLocation(pr,'M'),R:gl.getUniformLocation(pr,'R'),B:gl.getUniformLocation(pr,'B'),Cm:gl.getUniformLocation(pr,'Cm'),Cd:gl.getUniformLocation(pr,'Cd')};return G3}
 function draw3d(){const cv=$('av3c');if(!cv||!AV)return;if(!MH){mhLoad().then(draw3d).catch(e=>{console.warn(e);cv.replaceWith(Object.assign(document.createElement('p'),{className:'mute',textContent:'Le modèle 3D n\'a pas pu se charger (connexion ?).'}))});return}const G=gl3(cv);if(!G){cv.replaceWith(Object.assign(document.createElement('p'),{className:'mute',textContent:'La 3D n\'est pas disponible sur cet appareil.'}));return}
   const {gl,pr}=G,dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);
@@ -1388,8 +1396,8 @@ function draw3d(){const cv=$('av3c');if(!cv||!AV)return;if(!MH){mhLoad().then(dr
     // M = P · T(0,-181,-D) · T(ox) · Ry(yaw), en colonnes
     const a=fy/asp,b=fy,c=(fr+nr)/(nr-fr),d=2*fr*nr/(nr-fr),tx=ox,ty=-181,tz=-D;
     const M=[a*cy,0,-sy*c,sy,0,b,0,0,a*sy,0,cy*c,-cy,a*tx,b*ty,c*tz+d,-tz];
-    gl.uniformMatrix4fv(G.M,false,new Float32Array(M));gl.uniform2f(G.R,cy,sy);
-    for(const [k,arr,loc] of [['p',B.pos,'p'],['n',B.nrm,'n'],['c',B.col,'c']]){gl.bindBuffer(gl.ARRAY_BUFFER,G.b[k]);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);const l=gl.getAttribLocation(pr,loc);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
+    gl.uniformMatrix4fv(G.M,false,new Float32Array(M));gl.uniform2f(G.R,cy,sy);gl.uniform4fv(G.B,B.bands);gl.uniform3fv(G.Cm,B.main);gl.uniform3fv(G.Cd,B.dark);
+    for(const [k,arr,loc] of [['p',B.pos,'p'],['n',B.nrm,'n'],['c',B.col,'c'],['k',B.reg,'k']]){gl.bindBuffer(gl.ARRAY_BUFFER,G.b[k]);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);const l=gl.getAttribLocation(pr,loc);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G.b.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,B.idx,gl.DYNAMIC_DRAW);gl.drawElements(gl.TRIANGLES,B.idx.length,gl.UNSIGNED_SHORT,0)}}
 function spin3(t){yawT=t;const go=()=>{if(yawT===null)return;let d=yawT-yaw3;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.01){yaw3=yawT;yawT=null;draw3d();return}yaw3+=d*.2;draw3d();requestAnimationFrame(go)};requestAnimationFrame(go)}
 {let x0=null,y0=0;document.addEventListener('pointerdown',e=>{if(e.target.id!=='av3c')return;x0=e.clientX;y0=yaw3;yawT=null;try{e.target.setPointerCapture(e.pointerId)}catch(x){}});
