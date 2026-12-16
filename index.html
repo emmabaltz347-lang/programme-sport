@@ -525,6 +525,12 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
   <div id="dydone"></div>
 </div></dialog>
 
+<dialog id="edit"><form id="editform" style="display:grid;gap:12px">
+  <div class="row sp"><h2 id="edt">Modifier</h2><button type="button" id="edx" aria-label="Fermer">✕</button></div>
+  <div class="form" id="edf"></div>
+  <div class="row"><button class="p" type="submit">Enregistrer</button><button type="button" id="eddel">Supprimer</button></div>
+</form></dialog>
+
 <dialog id="walk"><form id="walkform" style="display:grid;gap:12px">
   <h2>Ma marche</h2>
   <div class="form">
@@ -897,7 +903,7 @@ function renderDay(){
   let h='';
   if(past){
     h+=`<div class="small mute" style="font-weight:600">Réalisé</div>`;
-    h+=ls.length?`<div class="list">${ls.map(([id,l])=>`<div class="item"><i class="tag t${T(l.type)}">${T(l.type)}</i><div>${logText(l)}</div><button data-del="${esc(id)}">Retirer</button></div>`).join('')}</div>`:'<p class="mute" style="margin:0">Rien de noté ce jour-là.</p>';
+    h+=ls.length?`<div class="list">${ls.map(([id,l])=>`<div class="item"><i class="tag t${T(l.type)}">${T(l.type)}</i><div>${logText(l)}</div><button data-edit="${esc(id)}">Modifier</button></div>`).join('')}</div>`:'<p class="mute" style="margin:0">Rien de noté ce jour-là.</p>';
     const dn=new Set(ls.map(x=>x[1].type));
     h+='<div class="row">';
     h+=`<button data-walk="${ds}">Ajouter une marche</button></div>`;
@@ -921,7 +927,7 @@ function renderPlanning(){
   const km=walks.reduce((s,[,l])=>s+kmOf(l),0),stp=walks.reduce((s,[,l])=>s+stepsOf(l),0),mins=ls.reduce((s,[,l])=>s+(+l.min||0),0);
   $('plstats').innerHTML=[['Séances faites',`${ses.length} / ${plannedAll}`],['Régularité',plannedPast?Math.round(Math.min(1,ses.length/plannedPast)*100)+' %':'·'],['Marche',num(km,1)+' km'],['Pas',num(stp)],['Minutes actives',num(mins)]]
     .map(([a,b])=>`<div class="card"><div>${a}</div><div class="big">${esc(b)}</div></div>`).join('');
-  $('pllist').innerHTML=ls.length?ls.slice().reverse().map(([id,l])=>`<div class="item"><i class="tag t${T(l.type)}">${T(l.type)}</i><div><span class="small mute">${esc(fmt(l.date))}</span><br>${logText(l)}</div><button data-del="${esc(id)}">Supprimer</button></div>`).join(''):'<p class="mute" style="margin:0">Rien de noté ce mois-ci pour l\'instant.</p>';
+  $('pllist').innerHTML=ls.length?ls.slice().reverse().map(([id,l])=>`<div class="item"><i class="tag t${T(l.type)}">${T(l.type)}</i><div><span class="small mute">${esc(fmt(l.date))}</span><br>${logText(l)}</div><button data-edit="${esc(id)}">Modifier</button></div>`).join(''):'<p class="mute" style="margin:0">Rien de noté ce mois-ci pour l\'instant.</p>';
 }
 
 /* ---------- progression ---------- */
@@ -1489,14 +1495,15 @@ document.addEventListener('input',e=>{if(e.target.id==='avw'){avWk=+e.target.val
  const end=()=>{sx0=null};av().addEventListener('pointerup',end);av().addEventListener('pointercancel',end)}
 
 /* ---------- journal ---------- */
+let histAll=false;
 function renderJournal(){
   const lt=$('lt'),lv=lt.value;lt.innerHTML=['A','B','C'].map(k=>`<option value="${k}">${k} · ${esc(SES[k].n)}</option>`).join('');if(lv)lt.value=lv;
   $('plleg').textContent=['A','B','C'].map(k=>k+' '+SES[k].n.toLowerCase()).join(' · ');
   const lg=$('ch1').nextElementSibling;if(lg)lg.innerHTML=['A','B','C'].map(k=>`<span><i class="tag t${k}">${k}</i> ${esc(SES[k].n.toLowerCase())}</span>`).join('');
   const logs=Object.entries(st.logs).sort((a,b)=>b[1].date.localeCompare(a[1].date)||b[0].localeCompare(a[0]));
-  $('logs').innerHTML=logs.length?logs.slice(0,40).map(([id,l])=>`<div class="item"><i class="tag t${T(l.type)}">${T(l.type)}</i><div><span class="small mute">${esc(fmt(l.date))}</span><br>${logText(l)}</div><button data-del="${esc(id)}">Supprimer</button></div>`).join(''):'<p class="mute">Aucune entrée pour l\'instant. Termine une séance guidée, ou ajoute une séance ou une marche ci-dessus.</p>';
+  $('logs').innerHTML=logs.length?logs.slice(0,histAll?logs.length:40).map(([id,l])=>`<div class="item"><i class="tag t${T(l.type)}">${T(l.type)}</i><div><span class="small mute">${esc(fmt(l.date))}</span><br>${logText(l)}</div><button data-edit="${esc(id)}">Modifier</button></div>`).join('')+(logs.length>40&&!histAll?`<button type="button" id="histall" class="full" style="margin-top:8px">Afficher tout l'historique (${logs.length})</button>`:''):'<p class="mute">Aucune entrée pour l\'instant. Termine une séance guidée, ou ajoute une séance ou une marche ci-dessus.</p>';
   const ws=Object.entries(st.weights).sort((a,b)=>b[1].date.localeCompare(a[1].date));
-  $('weights').innerHTML=ws.slice(0,10).map(([id,w])=>`<div class="item"><span></span><div><b>${esc(num(w.kg,1))} kg</b> <span class="small mute">${esc(fmt(w.date))}</span></div><button data-del="${esc(id)}">Supprimer</button></div>`).join('');
+  $('weights').innerHTML=ws.slice(0,histAll?ws.length:10).map(([id,w])=>`<div class="item"><span></span><div><b>${esc(num(w.kg,1))} kg</b> <span class="small mute">${esc(fmt(w.date))}</span></div><button data-edit="${esc(id)}">Modifier</button></div>`).join('');
 }
 
 /* ---------- bibliothèque ---------- */
@@ -1695,6 +1702,17 @@ function finish(){
 }
 function stars(){$('dr').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-f="${n}" class="${n<=feel?'on':''}" aria-label="${n} sur 5">${n}</button>`).join('')}
 $('dr').onclick=e=>{const b=e.target.closest('[data-f]');if(b){feel=+b.dataset.f;stars()}};
+let edId=null;
+function openEdit(id){const sl=slot(id),o=sl&&sl[id];if(!o)return;edId=id;const v=x=>x==null?'':esc(String(x));let h=`<label>Date<input type="date" id="ed_d" required value="${v(o.date)}"></label>`;
+  if(id[0]==='w'){$('edt').textContent='Modifier la pesée';h+=`<label>Poids (kg)<input type="number" id="ed_kg" step="0.1" min="30" max="250" required value="${v(o.kg)}"></label>`}
+  else if(o.type==='M'){$('edt').textContent='Modifier la marche';h+=`<label>Distance (km)<input type="number" id="ed_k" min="0" max="100" step="0.1" value="${v(o.km)}"></label><label>Nombre de pas<input type="number" id="ed_s" min="0" max="100000" value="${v(o.steps)}"></label><label>Durée (min)<input type="number" id="ed_m" min="0" max="600" value="${o.min||''}"></label>`}
+  else{$('edt').textContent='Modifier la séance';h+=`<label>Séance<select id="ed_t">${['A','B','C'].map(k=>`<option value="${k}"${T(o.type)===k?' selected':''}>${k} · ${esc(SES[k].n)}</option>`).join('')}</select></label><label>Durée (min)<input type="number" id="ed_m" min="0" max="300" value="${o.min||''}"></label><label>Difficulté<select id="ed_f"><option value="0">Non notée</option>${[1,2,3,4,5].map(n=>`<option value="${n}"${+o.feel===n?' selected':''}>${n}/5</option>`).join('')}</select></label><label>Note<input id="ed_n" maxlength="200" value="${v(o.note)}" placeholder="Facile, dur…"></label>`}
+  $('edf').innerHTML=h;$('edit').showModal()}
+function saveEdit(){const id=edId,sl=slot(id),o=sl&&sl[id];if(!o)return;const d=$('ed_d').value;if(!d)return;let n;
+  if(id[0]==='w'){const kg=Math.round(+$('ed_kg').value*10)/10;if(!kg){toast('Indique ton poids');return}n=Object.assign({},o,{date:d,kg})}
+  else if(o.type==='M'){const w=walkData(d,$('ed_k').value,$('ed_s').value,$('ed_m').value);if(!w){toast('Indique au moins des km, des pas ou une durée');return}n=Object.assign({},o,{date:d,min:w.min});delete n.km;delete n.steps;if(w.km)n.km=w.km;if(w.steps)n.steps=w.steps}
+  else n=Object.assign({},o,{date:d,type:$('ed_t').value,min:+$('ed_m').value||0,feel:+$('ed_f').value||0,note:$('ed_n').value.trim()});
+  const old=o;put(id,n);$('edit').close();toast('Modifié',()=>put(id,old))}
 function walkData(date,k,s,m){const o={date,type:'M',min:+m||0,feel:0,note:''};if(+k>0)o.km=Math.round(+k*10)/10;if(+s>0)o.steps=Math.round(+s);return (o.km||o.steps||o.min)?o:null}
 $('doneform').onsubmit=e=>{e.preventDefault();const id='s'+Date.now();put(id,{date:$('dd').value,type:pl.k,min:+$('dm').value||0,feel,note:$('dn').value.trim()});
   const w=walkData($('dd').value,$('dwk').value,$('dws').value,0);if(w&&(w.km||w.steps))put('s'+(Date.now()+1),w);
@@ -1720,6 +1738,8 @@ document.addEventListener('click',e=>{
   const z=t.closest('[data-z]');if(z){zf=z.dataset.z;renderLib();return}
   const r=t.closest('[data-r]');if(r){R=+r.dataset.r;try{localStorage.setItem('prog-range',R)}catch(x){}renderCharts();return}
   const u=t.closest('[data-u]');if(u){unit=u.dataset.u;try{localStorage.setItem('prog-unit',unit)}catch(x){}renderCharts();return}
+  const ed=t.closest('[data-edit]');if(ed){openEdit(ed.dataset.edit);return}
+  if(t.closest('#histall')){histAll=true;renderJournal();return}
   const d=t.closest('[data-del]');if(d){const id=d.dataset.del,s=slot(id),old=s&&s[id];if(!old)return;del(id);toast('Supprimé',()=>put(id,old))}
 });
 $('dyx').onclick=()=>$('day').close();
@@ -1727,6 +1747,9 @@ $('day').addEventListener('close',()=>{dayDs=null});
 $('pprevm').onclick=()=>{pm.setMonth(pm.getMonth()-1);renderPlanning()};
 $('pnextm').onclick=()=>{pm.setMonth(pm.getMonth()+1);renderPlanning()};
 $('ptoday').onclick=()=>{const n=new Date();pm.setFullYear(n.getFullYear(),n.getMonth(),1);renderPlanning()};
+$('editform').onsubmit=e=>{e.preventDefault();saveEdit()};
+$('edx').onclick=()=>$('edit').close();
+$('eddel').onclick=()=>{const id=edId,sl=slot(id),old=sl&&sl[id];$('edit').close();if(!old)return;del(id);toast('Supprimé',()=>put(id,old))};
 $('addlog').onsubmit=e=>{e.preventDefault();put('s'+Date.now(),{date:$('ld').value,type:$('lt').value,min:+$('lm').value||0,feel:0,note:$('ln').value.trim()});$('ln').value='';toast('Séance ajoutée')};
 $('addwalk').onsubmit=e=>{e.preventDefault();const w=walkData($('kd').value,$('kk').value,$('ks').value,$('km').value);if(!w){toast('Indique au moins des km, des pas ou une durée');return}put('s'+Date.now(),w);$('kk').value=$('ks').value=$('km').value='';toast('Marche ajoutée')};
 $('addw').onsubmit=e=>{e.preventDefault();const kg=Math.round(+$('wk').value*10)/10;put('w'+Date.now(),{date:$('wd').value,kg});$('wk').value='';toast('Pesée ajoutée')};

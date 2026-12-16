@@ -1,5 +1,5 @@
 // Fonctionnement hors connexion : l'app se charge même sans réseau.
-const CACHE = 'programme-maison-v27';
+const CACHE = 'programme-maison-v28';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
