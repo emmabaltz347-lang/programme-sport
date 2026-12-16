@@ -557,7 +557,8 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 <input type="file" id="phfile" accept="image/*" hidden>
 <dialog id="phdlg" aria-label="Régler ma photo"><div style="display:grid;gap:10px">
   <div class="row sp"><h2>Ma photo</h2><button type="button" id="phx" aria-label="Fermer">✕</button></div>
-  <p class="small mute" style="margin:0">Fais glisser les repères : haut de la tête, pieds et centre du corps. Puis pince avec deux doigts : à l'horizontale sur une zone (taille, hanches, cuisses…) pour ajuster sa largeur, à la verticale pour agrandir ou réduire la hauteur de la silhouette.</p>
+  <p class="small mute" style="margin:0">Le contour se cale tout seul sur ton corps. Tu peux ensuite affiner : fais glisser les repères (tête, pieds, centre), ou pince avec deux doigts, à l'horizontale sur une zone pour sa largeur, à la verticale pour la hauteur.</p>
+  <div class="row" style="align-items:center"><button type="button" class="sm" id="phauto">Ajuster automatiquement</button><span class="small mute" id="phst" aria-live="polite"></span></div>
   <div id="phstage"><img id="phimg" alt="Ma photo"><svg id="phov"></svg></div>
   <div class="chips" id="phz"></div>
   <label><span id="phkl">Largeur</span><input type="range" id="phk" min="0.5" max="1.8" step="0.01"></label>
@@ -1103,7 +1104,7 @@ function renderAvatar(){
   $('avsub').textContent=`${c.sx==='f'?'Femme':'Homme'}${+c.a?' · '+c.a+' ans':''} · ${h} cm`;
   const photo=avMode()==='photo'&&PH,seg=`<div class="seg avm"><button type="button" data-avm="photo" class="${avMode()==='photo'?'on':''}">Ma photo</button><button type="button" data-avm="dessin" class="${avMode()!=='photo'?'on':''}">Silhouette</button></div>`;
   $('avedit').hidden=avMode()==='photo';
-  if(avMode()==='photo'&&!PH){$('av').innerHTML=seg+`<div class="phempty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><p><b>Vois ton évolution sur ta vraie photo</b><br><span class="small mute">Une photo de face, de la tête aux pieds, devant un mur uni. Elle reste uniquement sur ce téléphone.</span></p><button type="button" class="p" id="phadd">Ajouter ma photo</button></div>`;return}
+  if(avMode()==='photo'&&!PH){$('av').innerHTML=seg+`<div class="phempty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><p><b>Vois ton évolution sur ta vraie photo</b><br><span class="small mute">Une photo de face, de la tête aux pieds, bras un peu écartés du corps, devant un mur uni. Le contour s'ajuste tout seul. Elle reste uniquement sur ce téléphone.</span></p><button type="button" class="p" id="phadd">Ajouter ma photo</button></div>`;return}
   $('av').innerHTML=seg+(photo?`<div class="avs ph"><figure><canvas id="phA"></canvas><figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui</span></figcaption></figure><figure class="drag"><canvas id="phB"></canvas><figcaption>${avCap(avWk)}</figcaption></figure></div>`:`<div class="avs"><figure>${body(c.sx,cur/h2,0,'L')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
   <figure class="drag">${body(c.sx,pw/h2,m1,'R')}<figcaption>${avCap(avWk)}</figcaption></figure></div>`)+`
   <label class="avr">Glisse pour voir ton évolution<input type="range" id="avw" min="0" max="${left}" step="0.05" value="${avWk}"></label>
@@ -1169,10 +1170,11 @@ function drawPhotos(){const a=$('phA'),b=$('phB');if(!a||!b||!AV||!PH)return;phR
 function avMode(){try{return localStorage.getItem('prog-avmode')||'photo'}catch(e){return 'photo'}}
 /* réglage des repères */
 let phEdit=null;
-function openPhotoDlg(){phZone=null;phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(!phEdit.src){$('phfile').click();return}$('phdlg').showModal();drawCal()}
+function calGeo(){const sx=(st.profile.calc||{}).sx==='h'?'h':'f',h=+(st.profile.calc||{}).h||166,wt=(AV&&AV.cur)||+(st.profile.calc||{}).w||62;return geo(sx,wt/((h/100)**2),0)}
+function openPhotoDlg(){phZone=null;$('phst').textContent='';phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(!phEdit.src){$('phfile').click();return}$('phdlg').showModal();drawCal()}
 function drawCal(){const st0=$('phstage');if(!phEdit||!phEdit.src)return;const img=$('phimg');if(img.getAttribute('src')!==phEdit.src)img.src=phEdit.src;
   const go=()=>{const W=img.clientWidth,H=img.clientHeight;if(!W)return;const sv=$('phov');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
-   const c=AV||{},sx=(st.profile.calc||{}).sx==='h'?'h':'f',h=+(st.profile.calc||{}).h||166,wt=(AV&&AV.cur)||+(st.profile.calc||{}).w||62,g=geo(sx,wt/((h/100)**2),0);
+   const g=calGeo();
    const top=phEdit.top*H,feet=phEdit.feet*H,cx=phEdit.cx*W,sc=(feet-top)/(MB-MT),sw=sc*phEdit.k;
    const R=[[g.N,74],[g.N,88],[g.S-9,96],[g.S,108],[g.C,130],[g.U,152],[g.W,180],[g.H,214],[g.TO,252],[16+g.kw,306],[17+g.cw,336],[16+g.an,370],[16+g.an,384],[16-g.an,384],[16-g.an+.5,370],[16-g.cw+2,336],[16-g.kw,306],[g.gi,262],[1.5,240]];
    const cL=y=>lerpT(g.legs,y)[0],XM=(x,y)=>{const zm=zMul(phEdit,y);if(y<246)return x*zm;const c=Math.sign(x||1)*cL(y);return c+(x-c)*zm},P=([x,y])=>[cx+XM(x,y)*sw,top+(y-MT)*sc],pts=R.map(([x,y])=>P([x,y])).concat(R.slice().reverse().map(([x,y])=>P([-x,y])));
@@ -1187,19 +1189,69 @@ function drawCal(){const st0=$('phstage');if(!phEdit||!phEdit.src)return;const i
   $('phz').innerHTML=[['','Tout'],['hauteur','Hauteur']].concat(ZONES.map(z=>[z[0],z[2]])).map(([k,n])=>`<button type="button" class="chip${(phZone||'')===k?' on':''}" data-phz="${k}">${n}</button>`).join('');
 }
 function fileToPhoto(file){if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const H=Math.min(900,im.naturalHeight),W=Math.round(im.naturalWidth*H/im.naturalHeight),cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0,W,H);
-  phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},phEdit||{},{src:cv.toDataURL('image/jpeg',.84),top:.04,feet:.97,cx:.5,k:1,z:{}});if(!$('phdlg').open)$('phdlg').showModal();drawCal()};im.src=r.result};r.readAsDataURL(file)}
+  phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},phEdit||{},{src:cv.toDataURL('image/jpeg',.84),top:.04,feet:.97,cx:.5,k:1,z:{}});if(!$('phdlg').open)$('phdlg').showModal();drawCal();autoFit()};im.src=r.result};r.readAsDataURL(file)}
+/* détection automatique du corps (sur le téléphone : la photo n'est envoyée nulle part, seul le modèle est téléchargé) */
+const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0',MPM='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+let poseP=null,phUser=0;
+function poseModel(){if(!poseP)poseP=(async()=>{const v=await import(MPV+'/vision_bundle.mjs'),fs=await v.FilesetResolver.forVisionTasks(MPV+'/wasm');
+  return v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MPM,delegate:'CPU'},runningMode:'IMAGE',numPoses:1,outputSegmentationMasks:true})})().catch(e=>{poseP=null;throw e});return poseP}
+function loadImg(src){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src})}
+// mesure le contour du corps à partir des repères et du masque de silhouette
+function fitFromPose(lm,mk,W,H,g){
+  const M=(x,y)=>x>=0&&x<W&&y>=0&&y<H&&mk[(y|0)*W+(x|0)]>.5,P=i=>({x:lm[i].x*W,y:lm[i].y*H,v:lm[i].visibility==null?1:lm[i].visibility});
+  const need=[11,12,23,24,25,26,27,28];if(need.some(i=>!lm[i]||P(i).v<.3))return {err:'corps'};
+  const hip=[P(23),P(24)],sh=[P(11),P(12)],cx0=(hip[0].x+hip[1].x+sh[0].x+sh[1].x)/4;
+  // haut et bas de la silhouette (dans une bande autour du centre)
+  const bw=Math.max(8,Math.abs(sh[0].x-sh[1].x)*1.6);let top=-1,bot=-1;
+  for(let y=0;y<H&&top<0;y++)for(let x=cx0-bw;x<=cx0+bw;x+=2)if(M(x,y)){top=y;break}
+  for(let y=H-1;y>=0&&bot<0;y--)for(let x=cx0-bw*1.8;x<=cx0+bw*1.8;x+=2)if(M(x,y)){bot=y;break}
+  const foot=Math.max(...[27,28,29,30,31,32].map(i=>P(i).y));
+  if(top<0||bot<0){top=P(0).y-(Math.max(sh[0].y,sh[1].y)-P(0).y)*1.1;bot=foot}
+  if(bot<foot-.05*H)bot=foot;
+  if(top<1&&P(0).y<.12*H)return {err:'tete'};if(bot>H-2&&foot>.97*H)return {err:'pieds'};
+  const sc=(bot-top)/(MB-MT);if(sc<=0)return {err:'corps'};
+  const hd=Math.abs(hip[0].x-hip[1].x),ad=Math.abs(P(27).x-P(28).x),sd=Math.abs(sh[0].x-sh[1].x);if(ad>Math.max(2.6*hd,.16*(bot-top))||sd<.11*(bot-top))return {err:'pose'};
+  // bras : position horizontale à une hauteur donnée (pour ne pas compter un bras collé au corps)
+  const segs=[[11,13],[13,15],[12,14],[14,16]].map(([a,b])=>[P(a),P(b)]),armR=5*sc;
+  const arms=y=>segs.filter(([a,b])=>(y-a.y)*(y-b.y)<=0&&a.y!==b.y).map(([a,b])=>a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y));
+  const scan=(x0,y,dir,lim,cut)=>{let x=x0;const am=cut?arms(y).filter(a=>(a-x0)*dir>armR):[];
+    while(M(x+dir,y)&&(lim==null||(x+dir-lim)*dir<0)){x+=dir;if(am.some(a=>Math.abs(a-x)<armR)){x-=dir*1;break}}return Math.abs(x-x0)};
+  const row=my=>Math.round(top+(my-MT)*sc),z={};const cx=cx0;
+  for(const [k,my] of [['epaules',108],['poitrine',132],['taille',178],['hanches',214]]){const y=row(my);if(!M(cx,y))continue;
+    const L=scan(cx,y,-1,null,my>120),R=scan(cx,y,1,null,my>120),half=Math.abs(L-R)>.2*Math.max(L,R)?Math.min(L,R):(L+R)/2;
+    z[k]=half/(lerpT(g.torso,my)[0]*sc)}
+  const legX=(s,y)=>{const ch=[s<0?23:24,s<0?25:26,s<0?27:28].map(P);for(let i=1;i<ch.length;i++)if(y<=ch[i].y){const a=ch[i-1],b=ch[i],t=(y-a.y)/((b.y-a.y)||1);return a.x+(b.x-a.x)*t}return ch[2].x};
+  for(const [k,my] of [['cuisses',262],['genoux',306],['mollets',336],['chevilles',370]]){const y=row(my),hs=[];
+    for(const sd of [-1,1]){const lx=legX(sd,y),s=lx<cx?-1:1;if(!M(lx,y))continue;const o=scan(lx,y,s,null,true),i=scan(lx,y,-s,cx,false);hs.push((o+i)/2)}
+    if(!hs.length)continue;const half=hs.length===2&&Math.abs(hs[0]-hs[1])>.25*Math.max(...hs)?Math.min(...hs):hs.reduce((a,b)=>a+b)/hs.length;
+    z[k]=half/(lerpT(g.legs,my)[1]*sc)}
+  for(const k in z)z[k]=Math.round(Math.max(.5,Math.min(1.8,z[k]))*100)/100;
+  return {top:top/H,feet:bot/H,cx:cx/W,k:1,z,n:Object.keys(z).length}}
+async function autoFit(){if(!phEdit||!phEdit.src)return;const b=$('phauto'),stt=$('phst'),src=phEdit.src,u0=phUser;b.disabled=true;
+  stt.textContent=poseP?'Analyse de la photo…':'Chargement de la détection (1re fois, quelques secondes)…';
+  try{const pl=await poseModel();stt.textContent='Analyse de la photo…';const im=await loadImg(src);let res;
+    const r=await new Promise((ok,ko)=>{try{pl.detect(im,o=>{const lm=o.landmarks&&o.landmarks[0];if(!lm){ok(null);return}const m=o.segmentationMasks&&o.segmentationMasks[0];
+      ok({lm:lm.map(p=>({x:p.x,y:p.y,visibility:p.visibility})),mk:m?m.getAsFloat32Array().slice():null,W:m?m.width:im.naturalWidth,H:m?m.height:im.naturalHeight})})}catch(e){ko(e)}});
+    if(!phEdit||phEdit.src!==src)return;if(phUser!==u0){stt.textContent='';return}
+    if(!r||!r.mk){stt.textContent='Je ne trouve pas de personne sur la photo. Règle le contour à la main.';return}
+    res=fitFromPose(r.lm,r.mk,r.W,r.H,calGeo());
+    if(res.err){stt.textContent={corps:'Ton corps entier doit être visible, de face.',pose:'Pour un ajustement précis, tiens-toi debout et de face, pieds à largeur de hanches, bras un peu écartés du corps.',tete:'Le haut de la tête est coupé : prends la photo avec un peu de marge.',pieds:'Les pieds sont coupés : prends la photo avec un peu de marge.'}[res.err]+' Règle le contour à la main.';return}
+    Object.assign(phEdit,{top:res.top,feet:res.feet,cx:res.cx,k:1,z:res.z});phZone=null;drawCal();stt.textContent='Contour ajusté à ta silhouette. Tu peux affiner.'}
+  catch(e){console.warn(e);stt.textContent='Détection indisponible (connexion ?). Règle le contour à la main.'}
+  finally{b.disabled=false}}
 $('phfile').addEventListener('change',e=>{fileToPhoto(e.target.files[0]);e.target.value=''});
 $('phnew').onclick=()=>$('phfile').click();
+$('phauto').onclick=()=>autoFit();
 $('phx').onclick=()=>$('phdlg').close();
 $('phdel').onclick=()=>{PH=null;phImg=null;phData=null;savePhoto();$('phdlg').close();renderAvatar();toast('Photo supprimée de ce téléphone')};
 $('phok').onclick=()=>{const old=PH;PH=Object.assign({},phEdit);phData=null;if(!savePhoto()){PH=old;return}try{localStorage.setItem('prog-avmode','photo')}catch(e){}$('phdlg').close();renderAvatar()};
-$('phk').addEventListener('input',e=>{const v=+e.target.value;if(phZone==='hauteur'){const mid=(phEdit.top+phEdit.feet)/2;phEdit.top=Math.max(-.1,mid-v/2);phEdit.feet=Math.min(1.1,mid+v/2)}else if(phZone){phEdit.z=Object.assign({},phEdit.z,{[phZone]:v})}else phEdit.k=v;drawCal()});
+$('phk').addEventListener('input',e=>{phUser++;const v=+e.target.value;if(phZone==='hauteur'){const mid=(phEdit.top+phEdit.feet)/2;phEdit.top=Math.max(-.1,mid-v/2);phEdit.feet=Math.min(1.1,mid+v/2)}else if(phZone){phEdit.z=Object.assign({},phEdit.z,{[phZone]:v})}else phEdit.k=v;drawCal()});
 $('phz').addEventListener('click',e=>{const b=e.target.closest('[data-phz]');if(!b)return;phZone=b.dataset.phz||null;drawCal()});
 $('phrz').onclick=()=>{phEdit.z={};phEdit.k=1;drawCal()};
 let phZone=null;
 {let drag=null,pin=null;const sv=$('phov'),pts=new Map();
  const geoY=py=>{const H=sv.getBoundingClientRect().height,top=phEdit.top*H,feet=phEdit.feet*H;return MT+(py-top)/((feet-top)/(MB-MT))};
- sv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{sv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
+ sv.addEventListener('pointerdown',e=>{phUser++;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{sv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
   if(pts.size===2){drag=null;const [a,b]=[...pts.values()],r=sv.getBoundingClientRect();
    if(Math.abs(a.y-b.y)>Math.abs(a.x-b.x)){phZone='hauteur';pin={v:1,d0:Math.max(24,Math.abs(a.y-b.y)),top0:phEdit.top,feet0:phEdit.feet,my0:(a.y+b.y)/2,H:r.height};drawCal();return}
    const z=zNear(geoY((a.y+b.y)/2-r.top));phZone=z[0];pin={d0:Math.max(24,Math.abs(a.x-b.x)),f0:(phEdit.z||{})[z[0]]||1};drawCal();return}
