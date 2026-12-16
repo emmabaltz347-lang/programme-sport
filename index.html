@@ -233,6 +233,18 @@ header .wrap{display:block;max-width:720px}
 details.tips summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none;display:flex;justify-content:space-between}
 details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] summary::after{content:'–'}
 [hidden]{display:none!important}
+.avm{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:320px;margin:10px 0 4px}
+.avs.ph canvas{width:100%;height:auto;display:block;border-radius:16px;background:var(--bg)}
+.avs.ph .drag canvas{touch-action:pan-y}
+.phempty{display:grid;justify-items:center;text-align:center;gap:6px;padding:18px 8px 8px}.phempty svg{width:44px;height:44px;color:var(--main)}.phempty p{margin:0}
+#phdlg{max-height:94vh;overflow:auto}
+#phstage{position:relative;max-width:100%;margin:0 auto;touch-action:none}
+#phimg{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-radius:14px}
+#phov{position:absolute;inset:0;width:100%;height:100%}
+#phstage{width:fit-content}
+.hdl{cursor:grab}.hdl line{stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 2px #000a)}.hdl rect{fill:var(--main)}.hdl text{fill:var(--onmain);font:700 13px "Plus Jakarta Sans",sans-serif;text-anchor:middle}
+#phk{padding:0;border:0;background:none;accent-color:var(--main)}
+
 .avs .drag{touch-action:pan-y;cursor:ew-resize}
 .avr input{width:100%;height:36px}
 .avt{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:-4px}
@@ -539,6 +551,15 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
   <div><div class="lab2">Couleur des yeux</div><div class="swr" id="aveye"></div></div>
   <div><div class="lab2">Teint</div><div class="swr" id="avskin"></div></div>
   <button type="button" class="p" id="avok">Terminé</button>
+</div></dialog>
+<input type="file" id="phfile" accept="image/*" hidden>
+<dialog id="phdlg" aria-label="Régler ma photo"><div style="display:grid;gap:10px">
+  <div class="row sp"><h2>Ma photo</h2><button type="button" id="phx" aria-label="Fermer">✕</button></div>
+  <p class="small mute" style="margin:0">Fais glisser les repères : haut de la tête, pieds et centre du corps. Ajuste ensuite la largeur pour que le contour pointillé suive ton corps.</p>
+  <div id="phstage"><img id="phimg" alt="Ma photo"><svg id="phov"></svg></div>
+  <label>Largeur du contour<input type="range" id="phk" min="0.6" max="1.6" step="0.01"></label>
+  <div class="row"><button type="button" class="p" id="phok">Enregistrer</button><button type="button" id="phnew">Changer de photo</button><button type="button" id="phdel">Supprimer</button></div>
+  <p class="small mute" style="margin:0">Ta photo reste uniquement sur ce téléphone : elle n'est envoyée nulle part et n'est pas incluse dans la copie de tes données.</p>
 </div></dialog>
 <div id="toast"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 
@@ -1060,6 +1081,7 @@ function morph(a,b){if(a.tagName!==b.tagName||a.children.length!==b.children.len
   for(let i=0;i<b.children.length;i++)morph(a.children[i],b.children[i])}
 let avRaf=0;
 function avUpdate(){cancelAnimationFrame(avRaf);avRaf=requestAnimationFrame(()=>{const fg=document.querySelector('#av .avs figure:nth-child(2)');if(!fg||!AV)return;
+  if($('phB')){drawPhotos();fg.querySelector('figcaption').innerHTML=avCap(avWk);return}
   const {w,m}=avAt(avWk),svg=new DOMParser().parseFromString(body(AV.sx,w/AV.h2,m,'R'),'image/svg+xml').documentElement,old=fg.querySelector('svg');
   if(old)morph(old,svg);fg.querySelector('figcaption').innerHTML=avCap(avWk)})}
 function renderAvatar(){
@@ -1075,12 +1097,102 @@ function renderAvatar(){
   AV={cur,rate,minW:20*h2,left,g,sx:c.sx,h2};
   const first=ws.length>1?+ws[0].kg:null,{w:pw,m:m1}=avAt(avWk);
   $('avsub').textContent=`${c.sx==='f'?'Femme':'Homme'}${+c.a?' · '+c.a+' ans':''} · ${h} cm`;
-  $('av').innerHTML=`<div class="avs"><figure>${body(c.sx,cur/h2,0,'L')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
-  <figure class="drag">${body(c.sx,pw/h2,m1,'R')}<figcaption>${avCap(avWk)}</figcaption></figure></div>
+  const photo=avMode()==='photo'&&PH,seg=`<div class="seg avm"><button type="button" data-avm="photo" class="${avMode()==='photo'?'on':''}">Ma photo</button><button type="button" data-avm="dessin" class="${avMode()!=='photo'?'on':''}">Silhouette</button></div>`;
+  $('avedit').hidden=avMode()==='photo';
+  if(avMode()==='photo'&&!PH){$('av').innerHTML=seg+`<div class="phempty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><p><b>Vois ton évolution sur ta vraie photo</b><br><span class="small mute">Une photo de face, de la tête aux pieds, devant un mur uni. Elle reste uniquement sur ce téléphone.</span></p><button type="button" class="p" id="phadd">Ajouter ma photo</button></div>`;return}
+  $('av').innerHTML=seg+(photo?`<div class="avs ph"><figure><canvas id="phA"></canvas><figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui</span></figcaption></figure><figure class="drag"><canvas id="phB"></canvas><figcaption>${avCap(avWk)}</figcaption></figure></div>`:`<div class="avs"><figure>${body(c.sx,cur/h2,0,'L')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
+  <figure class="drag">${body(c.sx,pw/h2,m1,'R')}<figcaption>${avCap(avWk)}</figcaption></figure></div>`)+`
   <label class="avr">Glisse pour voir ton évolution<input type="range" id="avw" min="0" max="${left}" step="0.05" value="${avWk}"></label>
   <div class="avt"><span>Aujourd'hui</span><span>${rawWeek()<=LEN()?'Fin du programme':'Dans '+left+' semaines'}</span></div>
   <p class="small mute" style="margin:6px 0 0">Projection indicative${cn?' basée sur ton objectif calorique':''} (${GOALS[g].n.toLowerCase()}${rate>0?', environ '+num(rate,2)+' kg perdus par semaine au début':rate<0?', environ '+num(-rate,2)+' kg pris par semaine au début':''}). Tu peux aussi glisser ton doigt sur la silhouette de droite.</p>`;
+  if(photo){$('av').insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><button type="button" class="sm" id="phadd">Régler ou changer ma photo</button></div>');drawPhotos()}
 }
+/* ---------- ma photo ---------- */
+function geo(sx,bmi,m){
+  const fem=sx!=='h',f=Math.max(-.35,Math.min(1.6,(bmi-22)/10));
+  const B=fem?{n:8.5,s:37,c:33,u:29,w:25,h:37,t:34,k:9.5,cf:10,a:6}:{n:10.5,s:45,c:40,u:36,w:31,h:34,t:32,k:10,cf:11,a:6.5};
+  const S=B.s*(1+.12*f+.13*m),C=B.c*(1+.34*f+.1*m),U=B.u*(1+.5*f+.04*m),W=B.w*(1+.8*f)*(1-.05*m),H=B.h*(1+.45*f+.04*m),TO=Math.max(H*.94,B.t*(1+.55*f+.12*m));
+  const N=B.n*(1+.25*f+.2*m),gi=Math.max(1.2,5.5-7*f),kw=B.k*(1+.25*f+.05*m),cw=B.cf*(1+.3*f+.12*m),an=B.a*(1+.15*f);
+  return {N,S,C,U,W,H,TO,gi,kw,cw,an,
+    torso:[[96,S-9],[108,S],[130,C],[152,U],[180,W],[214,H],[240,(H+TO)/2]],
+    legs:[[252,(TO+gi)/2,(TO-gi)/2],[306,16,kw],[336,16.5,cw],[370,16,an],[400,16,an]]};
+}
+const MT=26,MB=388;
+const lerpT=(arr,y)=>{if(y<=arr[0][0])return arr[0].slice(1);for(let i=1;i<arr.length;i++)if(y<=arr[i][0]){const a=arr[i-1],b=arr[i],t=(y-a[0])/(b[0]-a[0]);return a.slice(1).map((v,k)=>v+(b[k+1]-v)*t)}return arr[arr.length-1].slice(1)};
+const sstep=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+let PH=null;
+function loadPhoto(){try{PH=JSON.parse(localStorage.getItem('prog-photo')||'null')}catch(e){PH=null}}
+function savePhoto(){try{if(PH)localStorage.setItem('prog-photo',JSON.stringify(PH));else localStorage.removeItem('prog-photo');return true}catch(e){toast('Photo trop lourde pour être enregistrée sur cet appareil');return false}}
+loadPhoto();
+let phImg=null,phSrc=null,phData=null;
+function phReady(cb){if(!PH)return;if(phImg&&phSrc===PH.src&&phImg.complete){cb();return}phImg=new Image();phSrc=PH.src;phData=null;phImg.onload=cb;phImg.src=PH.src}
+function phSource(W,H){if(phData&&phData.width===W&&phData.height===H)return phData;const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(phImg,0,0,W,H);phData=x.getImageData(0,0,W,H);return phData}
+// déforme la photo : bmi1 -> bmi2 (et muscle m2)
+function warpPhoto(cv,sx,b1,b2,m2){
+  const W=cv.width,H=cv.height,src=phSource(W,H),out=cv.getContext('2d').createImageData(W,H),s=src.data,o=out.data;
+  const g1=geo(sx,b1,0),g2=geo(sx,b2,m2),top=PH.top*H,feet=PH.feet*H,cx=PH.cx*W,sc=(feet-top)/(MB-MT),sw=sc*(PH.k||1);
+  const fx=new Float32Array(W);
+  for(let y=0;y<H;y++){
+    const my=MT+(y-top)/sc;
+    // fonction de déplacement d'une colonne source vers la colonne destination
+    let torso=null,leg=null,wt=0,wl=0;
+    if(my>88&&my<252){const [w1]=lerpT(g1.torso,my),[w2]=lerpT(g2.torso,my);torso={w:w1*sw,r:w2/w1};wt=sstep((my-88)/20)*(my<240?1:1-sstep((my-240)/12))}
+    if(my>=240){const [c1,h1]=lerpT(g1.legs,my),[c2,h2]=lerpT(g2.legs,my);leg={c1:c1*sw,h1:h1*sw,c2:c2*sw,r:h2/h1};wl=my<252?sstep((my-240)/12):1}
+    const row=y*W*4;
+    if(!torso&&!leg){o.set(s.subarray(row,row+W*4),row);continue}
+    for(let x=0;x<W;x++){const d=x-cx,a=Math.abs(d);let fa=a;
+      if(torso&&wt>0){const {w,r}=torso,band=Math.max(24,w*1.3);const ft=a<=w?a*r:a+(r-1)*w*(1-sstep((a-w)/band));fa=a+(ft-a)*wt}
+      if(leg&&wl>0){const {c1,h1,c2,r}=leg,band=Math.max(20,h1*1.6);let fl;
+        if(a<c1-h1)fl=c1-h1>1?a*(c2-h1*r)/(c1-h1):a*r;else if(a<=c1+h1)fl=c2+(a-c1)*r;else{const e=c2+h1*r-(c1+h1);fl=a+e*(1-sstep((a-c1-h1)/band))}
+        fa=fa+(fl-fa)*wl}
+      fx[x]=cx+Math.sign(d)*fa}
+    // inversion (fx est croissante)
+    let p=0;
+    for(let x=0;x<W;x++){while(p<W-2&&fx[p+1]<x)p++;let sxp;
+      if(x<=fx[0])sxp=0;else if(x>=fx[W-1])sxp=W-1;else{const a=fx[p],b=fx[p+1];sxp=p+(b>a?(x-a)/(b-a):0)}
+      const i0=Math.max(0,Math.min(W-1,Math.floor(sxp))),i1=Math.min(W-1,i0+1),t=sxp-i0,q=row+x*4,a0=row+i0*4,a1=row+i1*4;
+      o[q]=s[a0]+(s[a1]-s[a0])*t;o[q+1]=s[a0+1]+(s[a1+1]-s[a0+1])*t;o[q+2]=s[a0+2]+(s[a1+2]-s[a0+2])*t;o[q+3]=255}
+  }
+  cv.getContext('2d').putImageData(out,0,0);
+}
+function phSize(){const r=phImg.naturalHeight/phImg.naturalWidth,W=Math.min(360,phImg.naturalWidth);return [W,Math.round(W*r)]}
+function drawPhotos(){const a=$('phA'),b=$('phB');if(!a||!b||!AV||!PH)return;phReady(()=>{const [W,H]=phSize();
+  for(const cv of [a,b]){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}}
+  a.getContext('2d').drawImage(phImg,0,0,W,H);const {w,m}=avAt(avWk);warpPhoto(b,AV.sx,AV.cur/AV.h2,w/AV.h2,m)})}
+function avMode(){try{return localStorage.getItem('prog-avmode')||'photo'}catch(e){return 'photo'}}
+/* réglage des repères */
+let phEdit=null;
+function openPhotoDlg(){phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(!phEdit.src){$('phfile').click();return}$('phdlg').showModal();drawCal()}
+function drawCal(){const st0=$('phstage');if(!phEdit||!phEdit.src)return;const img=$('phimg');if(img.getAttribute('src')!==phEdit.src)img.src=phEdit.src;
+  const go=()=>{const W=img.clientWidth,H=img.clientHeight;if(!W)return;const sv=$('phov');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
+   const c=AV||{},sx=(st.profile.calc||{}).sx==='h'?'h':'f',h=+(st.profile.calc||{}).h||166,wt=(AV&&AV.cur)||+(st.profile.calc||{}).w||62,g=geo(sx,wt/((h/100)**2),0);
+   const top=phEdit.top*H,feet=phEdit.feet*H,cx=phEdit.cx*W,sc=(feet-top)/(MB-MT),sw=sc*phEdit.k;
+   const R=[[g.N,74],[g.N,88],[g.S-9,96],[g.S,108],[g.C,130],[g.U,152],[g.W,180],[g.H,214],[g.TO,252],[16+g.kw,306],[17+g.cw,336],[16+g.an,370],[16+g.an,384],[16-g.an,384],[16-g.an+.5,370],[16-g.cw+2,336],[16-g.kw,306],[g.gi,262],[1.5,240]];
+   const P=([x,y])=>[cx+x*sw,top+(y-MT)*sc],pts=R.map(([x,y])=>P([x,y])).concat(R.slice().reverse().map(([x,y])=>P([-x,y])));
+   const hd=P([0,50]);
+   sv.innerHTML=`<path d="${smooth(pts)}" fill="var(--main)" fill-opacity=".18" stroke="var(--main)" stroke-width="2" stroke-dasharray="6 4"/><ellipse cx="${hd[0]}" cy="${hd[1]}" rx="${19*sw}" ry="${23*sc}" fill="none" stroke="var(--main)" stroke-width="2" stroke-dasharray="6 4"/>
+    <g class="hdl" data-h="top"><line x1="0" x2="${W}" y1="${top}" y2="${top}"/><rect x="${W/2-58}" y="${top-14}" width="116" height="28" rx="14"/><text x="${W/2}" y="${top+5}">Haut de la tête</text></g>
+    <g class="hdl" data-h="feet"><line x1="0" x2="${W}" y1="${feet}" y2="${feet}"/><rect x="${W/2-44}" y="${feet-14}" width="88" height="28" rx="14"/><text x="${W/2}" y="${feet+5}">Pieds</text></g>
+    <g class="hdl" data-h="cx"><line x1="${cx}" x2="${cx}" y1="0" y2="${H}"/><rect x="${cx-34}" y="${(top+feet)/2-14}" width="68" height="28" rx="14"/><text x="${cx}" y="${(top+feet)/2+5}">Centre</text></g>`};
+  if(img.complete&&img.naturalWidth)go();else img.onload=go;
+  $('phk').value=phEdit.k;
+}
+function fileToPhoto(file){if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const H=Math.min(900,im.naturalHeight),W=Math.round(im.naturalWidth*H/im.naturalHeight),cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0,W,H);
+  phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},phEdit||{},{src:cv.toDataURL('image/jpeg',.84),top:.04,feet:.97,cx:.5,k:1});if(!$('phdlg').open)$('phdlg').showModal();drawCal()};im.src=r.result};r.readAsDataURL(file)}
+$('phfile').addEventListener('change',e=>{fileToPhoto(e.target.files[0]);e.target.value=''});
+$('phnew').onclick=()=>$('phfile').click();
+$('phx').onclick=()=>$('phdlg').close();
+$('phdel').onclick=()=>{PH=null;phImg=null;phData=null;savePhoto();$('phdlg').close();renderAvatar();toast('Photo supprimée de ce téléphone')};
+$('phok').onclick=()=>{const old=PH;PH=Object.assign({},phEdit);phData=null;if(!savePhoto()){PH=old;return}try{localStorage.setItem('prog-avmode','photo')}catch(e){}$('phdlg').close();renderAvatar()};
+$('phk').addEventListener('input',e=>{phEdit.k=+e.target.value;drawCal()});
+{let drag=null;const sv=$('phov');
+ sv.addEventListener('pointerdown',e=>{const g=e.target.closest('.hdl');if(!g)return;drag=g.dataset.h;sv.setPointerCapture(e.pointerId);e.preventDefault()});
+ sv.addEventListener('pointermove',e=>{if(!drag)return;const r=sv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  if(drag==='cx')phEdit.cx=Math.max(.1,Math.min(.9,fx));else if(drag==='top')phEdit.top=Math.max(0,Math.min(phEdit.feet-.3,fy));else phEdit.feet=Math.min(1,Math.max(phEdit.top+.3,fy));drawCal()});
+ const end=()=>{drag=null};sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-avm]');if(t){try{localStorage.setItem('prog-avmode',t.dataset.avm)}catch(x){}renderAvatar();return}
+  if(e.target.closest('#phadd')){phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(PH)openPhotoDlg();else $('phfile').click()}});
+
 /* avatar */
 function avSex(){const c=st.profile.calc||{};return c.sx==='h'?'h':'f'}
 function avSave(o){st.profile=Object.assign({},st.profile,{avatar:Object.assign({},avPrefs(avSex()),o)});clearTimeout(avT);avT=setTimeout(()=>put('profile',st.profile),500);fillAvDlg();renderAvatar()}
