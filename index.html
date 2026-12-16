@@ -670,6 +670,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 /* ---------- programme ---------- */
+const ALT={stepjack:1,russian:1};
 const WARM={name:'Échauffement',rounds:1,rest:10,items:[{x:'marchesp',s:60},{x:'hanches',s:30},{x:'squat',r:15},{x:'fente',r:10,side:1},{x:'stepjack',r:20},{x:'pont',r:10}]};
 const GOALS={
 perte:{n:'Perte de poids',sub:'Abdos, fessiers, cuisses',d:'Renforcement du bas du corps et des abdos, avec du cardio pour brûler des calories.',
@@ -880,7 +881,7 @@ function renderSessions(){
   $('sessions').innerHTML=Object.entries(SES).map(([k,s])=>{
     const bl=scaled(k,w),stp=steps(k,w,true);
     return `<div class="card"><div class="row sp"><h3>${k} · ${s.n}</h3><span class="row" style="gap:6px"><span class="chip"${s.tag==='Sans cardio'?' style="background:var(--acc);color:var(--onacc)"':''}>${s.tag}</span><span class="chip">${dur(stp)} min</span></span></div><p class="mute" style="margin:6px 0">${s.d}</p>
-    ${bl.map(b=>`<p style="margin:10px 0 4px"><b>${b.name}</b> · ${b.rounds} ${b.items.length===1?'séries':'tours'} · repos ${b.rest} s${b.roundRest?` (${b.roundRest} s entre les tours)`:''}</p><div class="chips">${b.items.map(i=>`<span class="chip">${EX[i.x].n} ${i.r?i.r+(i.side?'/côté':''):i.s+' s'+(i.side?'/côté':'')}</span>`).join('')}</div>`).join('')}
+    ${bl.map(b=>`<p style="margin:10px 0 4px"><b>${b.name}</b> · ${b.rounds} ${b.items.length===1?'séries':'tours'} · repos ${b.rest} s${b.roundRest?` (${b.roundRest} s entre les tours)`:''}</p><div class="chips">${b.items.map(i=>`<span class="chip">${EX[i.x].n} ${i.r?i.r+(i.side?'/côté':ALT[i.x]?' au total':''):i.s+' s'+(i.side?'/côté':'')}</span>`).join('')}</div>`).join('')}
     <div class="row" style="margin-top:14px"><button class="p" data-go="${k}">Commencer</button><button data-go="${k}" data-nowarm="1">Sans échauffement</button></div></div>`}).join('')
     +`<div class="card"><h3>Ta progression</h3><p style="margin:6px 0">${ph.t}.</p><div class="bar"><i style="width:${w/LEN()*100}%"></i></div><p class="small mute">Objectif : ${GOALS[goal()].n.toLowerCase()}. Semaine ${w} sur ${LEN()}. Change l'objectif, la durée ou la date de début dans Réglages.</p></div>`;
 }
@@ -1673,7 +1674,8 @@ function show(){
   }
   tickShow();
 }
-function tickShow(){const s=pl.st[pl.i];if(!s)return;if(s.rest||s.s){$('pclock').textContent=pl.left>=60?Math.floor(pl.left/60)+':'+pad(pl.left%60):pl.left+(s.rest?' s':'')}else $('pclock').innerHTML=s.r+(s.side?'<span class="pside">de chaque côté</span>':'')}
+function unitLbl(s){if(s.r)return s.side?'répétitions de chaque côté':ALT[s.x]?`au total (${s.r/2} de chaque côté, en alternant)`:'répétitions';return 'secondes'+(s.sd?(s.sd===1?' · côté droit':' · côté gauche'):'')}
+function tickShow(){const s=pl.st[pl.i];if(!s)return;if(s.rest)$('pclock').textContent=pl.left>=60?Math.floor(pl.left/60)+':'+pad(pl.left%60):pl.left+' s';else if(s.s)$('pclock').innerHTML=(pl.left>=60?Math.floor(pl.left/60)+':'+pad(pl.left%60):pl.left)+`<span class="pside">${pl.left>=60?'minutes':unitLbl(s)}</span>`;else $('pclock').innerHTML=s.r+`<span class="pside">${unitLbl(s)}</span>`}
 setInterval(()=>{
   if(!pl)return;const now=Date.now();if(pl.run)pl.active+=now-pl.last;pl.last=now;
   const s=pl.st[pl.i];if(!s||!pl.run)return;
