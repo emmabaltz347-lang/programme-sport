@@ -1298,64 +1298,91 @@ let SIDE=null;try{SIDE=JSON.parse(localStorage.getItem('prog-side')||'null')}cat
 const hex3=h=>{h=(h||'').trim();if(/^#[0-9a-f]{3}$/i.test(h))h='#'+[...h.slice(1)].map(c=>c+c).join('');return /^#[0-9a-f]{6}$/i.test(h)?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255):[.5,.5,.55]};
 const css3=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();const x=document.createElement('canvas').getContext('2d');x.fillStyle='#808088';x.fillStyle=c;return hex3(x.fillStyle)};
 const lerpA=(arr,y)=>{if(y<=arr[0][0])return arr[0].slice(1);for(let i=1;i<arr.length;i++)if(y<=arr[i][0]){const a=arr[i-1],b=arr[i],t=(y-a[0])/(b[0]-a[0]);return a.slice(1).map((v,k)=>v+(b[k+1]-v)*t)}return arr[arr.length-1].slice(1)};
-// profondeur du tronc (avant, arrière) selon la morphologie
-function torsoDepth(y,fem,f,m){const T=[[86,7.5,7.5],[94,8.5,8.5],[104,10,11],[120,fem?15:14.5,12],[132,fem?18+6*f:15+4*m,12+.5*m],[146,fem?15:14.5,11.5],[165,12.5*(1+.5*f),10.5],[182,12.5*(1+.9*f),10.5*(1+.3*f)],[200,13.5*(1+.8*f),(fem?14:12)*(1+.4*f)],[214,13.5*(1+.6*f),(fem?17:14)*(1+.45*f)*(1+.08*m)],[230,13*(1+.5*f),(fem?16:13)*(1+.4*f)],[248,12*(1+.5*f),12*(1+.4*f)],[256,9,9],[262,5,5]];return lerpA(T,y).map(v=>v*(y<100?1.25:1.42))}
-function legDepth(y,a){const k=lerpA([[236,.95,1.05],[290,.95,1.05],[306,.9,.85],[336,.72,1.18],[366,.9,.95],[380,.9,.9]],y);return [a*k[0],a*k[1]]}
-// mesure = largeur (photo de face) et profondeur (photo de profil, sinon estimée)
-function body3d(sx,bmi,m,A){
-  const fem=sx!=='h',f=Math.max(-.35,Math.min(1.6,(bmi-22)/10)),g=geo(sx,bmi,m),Z=PH&&PH.z?PH:null,Dz=SIDE&&SIDE.d?{z:SIDE.d}:null;
-  const zw=y=>zMul(Z,y),zd=y=>Dz?zMul(Dz,y):1+(zw(y)-1)*.5;
-  const skin=hex3(A.skin),hair=hex3(A.hc),main=css3('--main'),dark=[.16,.16,.19],shoe=[.93,.93,.94];
-  const pos=[],col=[],nrm=[],idx=[],cen=[];
-  // tube : anneaux [y,cx,cz,a,bf,bb], couleur par anneau (fonction de y et de l'angle)
-  const tube=(R,cf,N=30,p=1,caps=true)=>{const b0=pos.length/3;
-    for(const [y,cx,cz,a,bf,bb] of R)for(let j=0;j<N;j++){const t=j/N*Math.PI*2,co=Math.cos(t),si=Math.sin(t),ex=v=>Math.sign(v)*Math.abs(v)**p;
-      pos.push(cx+a*ex(co),MB-y,cz+(si>0?bf:bb)*ex(si));cen.push(cx,MB-y,cz);col.push(...cf(y,co,si))}
-    for(let i=0;i<R.length-1;i++)for(let j=0;j<N;j++){const a=b0+i*N+j,b=b0+i*N+(j+1)%N,c=a+N,d=b+N;idx.push(a,c,b,b,c,d)}
-    if(caps)for(const i of [0,R.length-1]){const [y,cx,cz]=R[i],k=pos.length/3;pos.push(cx,MB-y,cz);cen.push(cx,MB-y+(i?1:-1),cz);col.push(...cf(y,1,0));for(let j=0;j<N;j++)idx.push(k,b0+i*N+j,b0+i*N+(j+1)%N)}};
-  const ell=(cx,cy,cz,rx,ry,rz,c,n=12,sh=()=>1)=>{const R=[];for(let i=0;i<=n;i++){const ph=i/n*Math.PI,y=cy-ry*Math.cos(ph),s=Math.max(.02,Math.sin(ph))*sh(y);R.push([y,cx,cz,rx*s,rz*s,rz*s])}tube(R,()=>c,24,1,false)};
-  // tronc
-  const ta=y=>(y<108?lerpA([[86,g.N*1.3],[93,g.N*1.3+(g.S-g.N*1.3)*.5],[99,g.S*.83],[104,g.S*.96],[108,g.S]],y)[0]:y>240?lerpA([[240,lerpT(g.torso,240)[0]],[248,g.TO*.98],[256,g.TO*.86],[262,g.gi+3]],y)[0]:lerpT(g.torso,y)[0])*zw(y);
-  const top0=fem?110:100,top1=fem?186:222,bot0=fem?196:214;
-  const tcol=(y,co,si)=>y>=bot0?dark:(y>=(si>0?top0:top0-6)&&y<=top1)?main:skin;
-  const TY=[86,90,93,96,99,102,105,108,top0-6,top0-5,top0,top0+1,120,132,146,160,172,top1,top1+1,bot0-1,bot0,200,214,228,240,248,256,262].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
-  tube(TY.map(y=>{const [bf,bb]=torsoDepth(y,fem,f,m),d=zd(y);return [y,0,0,ta(y),bf*d,bb*d]}),tcol,40,.94);
-  // jambes
-  const lend=fem?340:292,LY=[244,252,268,286,lend,lend+1,300,306,318,336,352,366,372,378].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
-  for(const s of [-1,1]){const R=LY.map(y=>{const [c,h0]=lerpT(g.legs,Math.max(252,y)),h=y<252?h0*.75:h0,a=h*zw(y),[bf,bb]=legDepth(y,a),d=zd(y);return [y,s*c,y>320&&y<366?-1.5:0,a,bf*d,bb*d]});
-    tube(R,y=>y<=lend?dark:skin,26);const [c,,]=lerpT(g.legs,380);ell(s*c,383,4,g.an+1.5,5,12.5,shoe,8)}
-  // bras
-  const sw=g.S*zw(108),rs=y=>lerpA([[95,3.5],[99,6.2],[104,7.5*(1+.3*f+.25*m)],[118,6.4*(1+.35*f+.3*m)],[150,5.3*(1+.35*f+.25*m)],[166,4.3*(1+.2*f+.1*m)],[186,4.5*(1+.25*f+.18*m)],[226,3.3*(1+.1*f)],[236,3.1]],y)[0]*(fem?1:1.18);
-  const AY=[95,99,104,110,116,124,138,152,166,180,196,212,226,236];let px=null;
-  const ax=AY.map(y=>{const base=sw-6+(y-96)*.06,need=y<130?0:ta(y)+rs(y)+1.5;let x=Math.max(base,need);if(px!==null)x=Math.max(x,px-.4);px=x;return x});
-  for(const s of [-1,1]){tube(AY.map((y,i)=>[y,s*ax[i],0,rs(y),rs(y)*.95,rs(y)*.95]),(y,co,si)=>fem||y>110?skin:main,20);ell(s*(ax[ax.length-1]+.6),246,1,2.7,9.5,4.8,skin,8)}
-  // cou, tête, nez
-  const nk=g.N*1.12;tube([[62,0,-1,nk*.95,nk*.9,nk*.95],[80,0,-1.5,nk,nk*.9,nk],[92,0,-2,nk*1.15,nk,nk*1.05]],()=>skin,22,1,false);
-  const jaw=y=>y>50?1-.3*Math.min(1,(y-50)/22):1;
-  ell(0,49,1.5,17.5,23,20.5,skin,18,jaw);ell(0,56,20.5,2.4,4.6,3.4,skin,6);ell(-17.2,52,0,2.2,5,3.6,skin,6);ell(17.2,52,0,2.2,5,3.6,skin,6);
-  // cheveux
-  const hs=A.hair;if(hs!=='chauve'){const sc=hs==='rases'?1.02:1.06,front=hs==='rases'||hs==='courts'?37:35,back=hs==='rases'?50:hs==='courts'?62:hs==='longs'?128:(hs==='carre'||hs==='boucles')?82:58;
-    const R=[];for(let y=24;y<=back;y+=y<70?3:8){const hy=Math.min(y,70),ph=Math.acos(Math.max(-1,Math.min(1,(49-hy)/23))),s=Math.max(.08,Math.sin(ph))*jaw(hy),a=y<70?17.5*s*sc+1.4:17.5*sc*(1-(y-70)/(back-50)*.35),bk=y<70?20.5*s*sc+2:15*(1-(y-70)/(back-50)*.4);
-      R.push([y,0,y<70?1.5:-9,a*(hs==='boucles'?1.12:1),y<=front?20.5*s*sc+2:y<70?4:3,bk*(hs==='boucles'?1.1:1)])}
-    tube(R,()=>hair,30,1);
-    if(hs==='chignon')ell(0,38,-23,9,8.5,8,hair,8);
-    if(hs==='queue')tube([[34,0,-22,5.5,4.5,4.5],[44,0,-24,6,5,5],[70,0,-23,4.6,4,4],[96,0,-19,3,2.6,2.6],[104,0,-17,1.5,1.3,1.3]],()=>hair,16)}
-  // normales (orientées vers l'extérieur de chaque anneau)
-  const n=new Float32Array(pos.length);for(let i=0;i<idx.length;i+=3){const [a,b,c]=[idx[i]*3,idx[i+1]*3,idx[i+2]*3],ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-    for(const k of [a,b,c]){n[k]+=nx;n[k+1]+=ny;n[k+2]+=nz}}
-  for(let k=0;k<n.length;k+=3){const rx=pos[k]-cen[k],ry=pos[k+1]-cen[k+1],rz=pos[k+2]-cen[k+2];if(n[k]*rx+n[k+1]*ry+n[k+2]*rz<0){n[k]=-n[k];n[k+1]=-n[k+1];n[k+2]=-n[k+2]}}
-  return {pos:new Float32Array(pos),nrm:n,col:new Float32Array(col),idx:new Uint16Array(idx)}}
+// corps humain de base MakeHuman (CC0) : variantes officielles selon le sexe, le poids et la musculature
+let MH=null,MHp=null;
+function mhLoad(){if(MH)return Promise.resolve(MH);if(!MHp)MHp=import(new URL('mp/body3d.js',location.href).href).then(md=>{const s=atob(md.default),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const b=u.buffer,dv=new DataView(b),pad=n=>(4-n%4)%4;
+  const nV=dv.getUint32(0,true),nT=dv.getUint32(4,true),nG=dv.getUint32(8,true);let o=12;const P=new Float32Array(b.slice(o,o+nV*12));o+=nV*12;const L=new Uint8Array(b.slice(o,o+nV));o+=nV+pad(nV);const AW=new Uint8Array(b.slice(o,o+nV));o+=nV+pad(nV);const LW=new Uint8Array(b.slice(o,o+nV));o+=nV+pad(nV);
+  const I=new Uint16Array(b.slice(o,o+nT*6));o+=nT*6+pad(nT*6);const T=[];
+  for(let t=0;t<nG;t++){const c=dv.getUint32(o,true);o+=4;const K=new Uint16Array(b.slice(o,o+c*2));o+=c*2+pad(c*2);const D=new Int16Array(b.slice(o,o+c*6));o+=c*6+pad(c*6);T.push({K,D})}
+  MH={nV,P,L,AW,LW,I,T};return MH}).catch(e=>{MHp=null;throw e});return MHp}
+const tri3=v=>v<.5?[1-2*v,2*v,0]:[0,2-2*v,2*v-1];
+// repères : hauteur dans le corps MakeHuman -> hauteur dans le modèle 2D (zones de la photo)
+const MHY=[[26,26],[96.5,104],[208,250],[290.8,306],[372.4,370],[388,388]],to2d=y=>lerpA(MHY,y)[0];
+// forme de base (sans réglages de zones), en unités du modèle : Y vers le haut (0 = plante des pieds)
+function mhShape(sx,bmi,m){const fem=sx!=='h',g0=fem?0:10,{nV,P,T,L}=MH,X=Float32Array.from(P),add=(t,w)=>{const {K,D}=T[t],k=w/4096;for(let i=0;i<K.length;i++){const j=K[i]*3;X[j]+=D[i*3]*k;X[j+1]+=D[i*3+1]*k;X[j+2]+=D[i*3+2]*k}};
+  const W=Math.max(0,Math.min(1,bmi<23?.5-(23-bmi)/6*.5:.5+(bmi-23)/9*.5)),Mu=Math.max(0,Math.min(1,.5+m*.45)),wm=tri3(Mu),ww=tri3(W);
+  add(g0,1);for(let i=0;i<3;i++)for(let j=0;j<3;j++){const w=wm[i]*ww[j];if(w>1e-4)add(g0+1+i*3+j,w)}
+  let y0=1e9,y1=-1e9;for(let i=0;i<nV;i++)if(L[i]<5){const y=X[i*3+1];if(y<y0)y0=y;if(y>y1)y1=y}
+  const s=(MB-MT)/(y1-y0);let zs=0,zn=0;for(let i=0;i<nV;i++){X[i*3]*=s;X[i*3+1]=(X[i*3+1]-y0)*s;X[i*3+2]*=s;const my=MB-X[i*3+1];if(L[i]===0&&my>140&&my<190){zs+=X[i*3+2];zn++}}
+  const zc=zs/(zn||1);for(let i=0;i<nV;i++)X[i*3+2]-=zc;return X}
+// mesures par tranche (pas de 4 unités) : demi-largeur/demi-profondeur du tronc, centre des jambes
+function mhStats(X){const {nV,L}=MH,n=100,S={tw:new Float32Array(n),tz0:new Float32Array(n).fill(1e9),tz1:new Float32Array(n).fill(-1e9),lc:[new Float32Array(n),new Float32Array(n)],ln:[new Float32Array(n),new Float32Array(n)],lz0:[new Float32Array(n).fill(1e9),new Float32Array(n).fill(1e9)],lz1:[new Float32Array(n).fill(-1e9),new Float32Array(n).fill(-1e9)],lw:[new Float32Array(n),new Float32Array(n)]};
+  const {AW,LW}=MH;for(let i=0;i<nV;i++){const l=L[i];if(l!==0&&l!==3&&l!==4)continue;if(l===0&&(AW[i]>60||LW[i]>60))continue;const x=X[i*3],z=X[i*3+2],b=Math.max(0,Math.min(n-1,Math.round((MB-X[i*3+1])/4)));
+    if(l===0){S.tw[b]=Math.max(S.tw[b],Math.abs(x));S.tz0[b]=Math.min(S.tz0[b],z);S.tz1[b]=Math.max(S.tz1[b],z)}
+    else{const k=l-3;S.lc[k][b]+=x;S.ln[k][b]++;S.lz0[k][b]=Math.min(S.lz0[k][b],z);S.lz1[k][b]=Math.max(S.lz1[k][b],z)}}
+  for(const k of [0,1])for(let b=0;b<n;b++)if(S.ln[k][b])S.lc[k][b]/=S.ln[k][b];
+  for(let i=0;i<nV;i++){const l=L[i];if(l!==3&&l!==4)continue;const k=l-3,b=Math.max(0,Math.min(n-1,Math.round((MB-X[i*3+1])/4)));S.lw[k][b]=Math.max(S.lw[k][b],Math.abs(X[i*3]-S.lc[k][b]))}
+  return S}
+const B3C=new Map();
+function body3d(sx,bmi,m,A){const key=[sx,bmi.toFixed(3),m.toFixed(3),JSON.stringify(A),JSON.stringify(PH&&PH.z||0),JSON.stringify(SIDE||0),css3('--main')].join('|');if(B3C.has(key))return B3C.get(key);if(B3C.size>6)B3C.clear();const R=body3dX(sx,bmi,m,A);B3C.set(key,R);return R}
+function body3dX(sx,bmi,m,A){
+  const fem=sx!=='h',Z=PH&&PH.z?PH:null,Dz=SIDE&&SIDE.d?{z:SIDE.d}:null,zw=y=>zMul(Z,y),zd=y=>Dz?zMul(Dz,y):1+(zw(y)-1)*.5;
+  const X=mhShape(sx,bmi,m),S=mhStats(X),{nV,L,I}=MH,bin=my=>Math.max(0,Math.min(99,Math.round(my/4)));
+  const skin=hex3(A.skin),hair=hex3(A.hc),eye=hex3(A.eye),main=css3('--main'),dark=[.15,.15,.18],shoe=[.93,.93,.94];
+  const top0=fem?112:100,top1=fem?184:224,bot0=fem?194:214,lend=fem?340:292,col=new Float32Array(nV*3);
+  // coiffure : on replie dans la tête la partie de la chevelure qui dépasse la longueur choisie
+  const hs=A.hair,cut={longs:999,boucles:96,carre:84}[hs]||-1;
+  let hx=0,hy=0,hz=0,hn=0;for(let i=0;i<nV;i++)if(L[i]===6&&MB-X[i*3+1]<60){hx+=X[i*3];hy+=X[i*3+1];hz+=X[i*3+2];hn++}hx/=hn||1;hy/=hn||1;hz/=hn||1;
+  const {AW,LW}=MH;
+  for(let i=0;i<nV;i++){const j=i*3,l=L[i],my=MB-X[j+1],y2=to2d(my),aw=AW[i]/255,lw=LW[i]/255;let c=skin;
+    if(l<=4){const b=bin(my);let x=X[j],z=X[j+2];
+      // tronc : largeur/profondeur de la zone, autour de l'axe du corps
+      if(my>=86&&aw<.98){const f=sstep((my-86)/12),k=1+(zw(y2)-1)*f,kd=1+(zd(y2)-1)*f,zc=(S.tz0[b]+S.tz1[b])/2;let tx=x*k,tz=zc+(z-zc)*kd;
+        // jambes : autour du centre de chaque jambe, avec transition douce vers le tronc
+        if(lw>0){const k2=x<0?0:1,cx=S.lc[k2][b]||x,zc2=S.ln[k2][b]?(S.lz0[k2][b]+S.lz1[k2][b])/2:zc,lx=cx+(x-cx)*zw(y2),lz=zc2+(z-zc2)*zd(y2);tx+=(lx-tx)*lw;tz+=(lz-tz)*lw}
+        x=x+(tx-x)*(1-aw);z=z+(tz-z)*(1-aw)}
+      // bras : rapprochés du corps (rotation autour de l'épaule) et écartés si le tronc s'élargit
+      if(aw>0){const sg=Math.sign(x)||1,px=sg*36.4,py=291.5,dx=x-px,dy=X[j+1]-py,an=-sg*.42*aw,ca=Math.cos(an),sa=Math.sin(an);x=px+dx*ca-dy*sa;X[j+1]=py+dx*sa+dy*ca;
+        const b2=bin(MB-X[j+1]),y3=to2d(MB-X[j+1]);if(MB-X[j+1]>100&&MB-X[j+1]<230)x+=sg*S.tw[b2]*(zw(y3)-1)*aw}
+      X[j]=x;X[j+2]=z;
+      const mix=(a,b,t)=>t<=0?a:t>=1?b:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],t0=z>0?top0:top0-6;
+      if(aw>.5)c=fem?skin:mix(main,skin,sstep((y2-111)/5));
+      else if(l===0||lw<.5)c=mix(mix(skin,main,sstep((y2-t0+2)/4)*sstep((top1-y2+2)/4)),dark,sstep((y2-bot0+2)/4));
+      else c=my>376?shoe:mix(dark,skin,sstep((y2-lend+2)/4))}
+    else if(l===5){c=[.95,.95,.95]}
+    else if(l===6){c=hair;{const dx=X[j]-hx,dy=X[j+1]-hy,dz=X[j+2]-hz,r=Math.hypot(dx,dy,dz)||1,k=1+1.6/r;X[j]=hx+dx*k;X[j+1]=hy+dy*k;X[j+2]=hz+dz*k}
+      if(hs==='chauve'||my>cut||(X[j+2]>hz+6&&my>41)){X[j]=hx+(X[j]-hx)*.2;X[j+1]=hy;X[j+2]=hz+(X[j+2]-hz)*.2;c=skin}}
+    col[j]=c[0];col[j+1]=c[1];col[j+2]=c[2]}
+  // yeux : iris au centre de la face avant de chaque œil
+  {const ec=[[0,0,0,0],[0,0,0,0]];for(let i=0;i<nV;i++)if(L[i]===5){const k=X[i*3]<0?0:1;ec[k][0]+=X[i*3];ec[k][1]+=X[i*3+1];ec[k][2]+=X[i*3+2];ec[k][3]++}
+   for(const e of ec){e[0]/=e[3]||1;e[1]/=e[3]||1;e[2]/=e[3]||1}
+   for(let i=0;i<nV;i++)if(L[i]===5){const e=ec[X[i*3]<0?0:1],dx=X[i*3]-e[0],dy=X[i*3+1]-e[1],dz=X[i*3+2]-e[2],r=Math.hypot(dx,dy,dz)||1,f=dz/r,c=f>.86?[.06,.05,.05]:f>.62?eye:[.96,.96,.95];col.set(c,i*3)}}
+  const pos=Array.from(X),cl=Array.from(col),idx=Array.from(I);
+  // calotte de cheveux : copie du crâne, légèrement décollée, au-dessus d'une ligne de cheveux naturelle
+  if(hs!=='chauve'){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<nV;i++)if(L[i]===0&&MB-X[i*3+1]<70&&!AW[i]){x0=Math.min(x0,X[i*3]);x1=Math.max(x1,X[i*3]);y0=Math.min(y0,X[i*3+1]);y1=Math.max(y1,X[i*3+1]);z0=Math.min(z0,X[i*3+2]);z1=Math.max(z1,X[i*3+2])}
+    const cx=(x0+x1)/2,cy=MB-49,cz=(z0+z1)/2,rz=(z1-z0)/2,off=hs==='rases'?.5:hs==='boucles'?3:1.5,hc=hs==='rases'?[hair[0]*.6+skin[0]*.4,hair[1]*.6+skin[1]*.4,hair[2]*.6+skin[2]*.4]:hair,map=new Map();
+    const inH=i=>{if(L[i]!==0||AW[i])return false;const my=MB-X[i*3+1];if(my>72)return false;const fw=Math.max(-1,Math.min(1,(X[i*3+2]-cz)/rz)),side=Math.abs(X[i*3]-cx)/((x1-x0)/2);return my<39+(1-fw)*13.5-(side>.85&&fw>-.2&&fw<.5?0:0)};
+    const vid=i=>{if(map.has(i))return map.get(i);const k=pos.length/3,dx=X[i*3]-cx,dy=X[i*3+1]-cy,dz=X[i*3+2]-cz,r=Math.hypot(dx,dy,dz)||1,f=1+off/r;pos.push(cx+dx*f,cy+dy*f,cz+dz*f);cl.push(...hc);map.set(i,k);return k};
+    for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];if(inH(a)&&inH(b)&&inH(c))idx.push(vid(a),vid(b),vid(c))}}
+  // queue de cheval / chignon
+  const addTube=(R,c,N=16)=>{const b0=pos.length/3;for(const [x,y,z,r] of R)for(let j=0;j<N;j++){const t=j/N*Math.PI*2;pos.push(x+r*Math.cos(t),y,z+r*Math.sin(t));cl.push(...c)}
+    for(let i=0;i<R.length-1;i++)for(let j=0;j<N;j++){const a=b0+i*N+j,b=b0+i*N+(j+1)%N;idx.push(a,a+N,b,b,a+N,b+N)}};
+  if(hs==='queue')addTube([[hx,hy+12,hz-19,1],[hx,hy+10,hz-21,5.5],[hx,hy+4,hz-22.5,6],[hx,hy-18,hz-21,4.5],[hx,hy-44,hz-16,2.6],[hx,hy-52,hz-14,.5]],hair);
+  if(hs==='chignon')addTube([[hx,hy+12,hz-17,1],[hx,hy+11,hz-20,6],[hx,hy+6,hz-25,8.5],[hx,hy-1,hz-24,7.5],[hx,hy-5,hz-20,2]],hair);
+  const P=new Float32Array(pos),n=new Float32Array(P.length),ix=new Uint16Array(idx);
+  for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of [a,b,c]){n[k]+=nx;n[k+1]+=ny;n[k+2]+=nz}}
+  return {pos:P,nrm:n,col:new Float32Array(cl),idx:ix}}
 let G3=null,yaw3=.45,yawT=null;
 function gl3(cv){if(G3&&G3.cv===cv)return G3;const gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)return null;
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();
   gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c;uniform mat4 M;uniform vec2 R;varying vec3 vn,vc;void main(){vn=vec3(R.x*n.x+R.y*n.z,n.y,-R.y*n.x+R.x*n.z);vc=c;gl_Position=M*vec4(p,1.);}'));
-  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vn,vc;void main(){vec3 N=normalize(vn),L=normalize(vec3(.45,.55,.75)),V=vec3(0.,0.,1.),H=normalize(L+V);float d=max(dot(N,L),0.),h=.5+.5*N.y,rim=pow(1.-max(dot(N,V),0.),2.5),s=pow(max(dot(N,H),0.),36.)*.18;vec3 c=vc*(.34+.2*h+.62*d)+s+rim*.16*vec3(1.,.96,.92);gl_FragColor=vec4(c,1.);}'));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vn,vc;void main(){vec3 N=normalize(gl_FrontFacing?vn:-vn),L=normalize(vec3(.45,.55,.75)),V=vec3(0.,0.,1.),H=normalize(L+V);float d=max(dot(N,L),0.),h=.5+.5*N.y,rim=pow(1.-max(dot(N,V),0.),2.5),s=pow(max(dot(N,H),0.),36.)*.18;vec3 c=vc*(.34+.2*h+.62*d)+s+rim*.16*vec3(1.,.96,.92);gl_FragColor=vec4(c,1.);}'));
   gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
   G3={cv,gl,pr,b:{p:gl.createBuffer(),n:gl.createBuffer(),c:gl.createBuffer(),i:gl.createBuffer()},M:gl.getUniformLocation(pr,'M'),R:gl.getUniformLocation(pr,'R')};return G3}
-function draw3d(){const cv=$('av3c');if(!cv||!AV)return;const G=gl3(cv);if(!G){cv.replaceWith(Object.assign(document.createElement('p'),{className:'mute',textContent:'La 3D n\'est pas disponible sur cet appareil.'}));return}
+function draw3d(){const cv=$('av3c');if(!cv||!AV)return;if(!MH){mhLoad().then(draw3d).catch(e=>{console.warn(e);cv.replaceWith(Object.assign(document.createElement('p'),{className:'mute',textContent:'Le modèle 3D n\'a pas pu se charger (connexion ?).'}))});return}const G=gl3(cv);if(!G){cv.replaceWith(Object.assign(document.createElement('p'),{className:'mute',textContent:'La 3D n\'est pas disponible sur cet appareil.'}));return}
   const {gl,pr}=G,dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);
-  const A=avPrefs(AV.sx),{w,m}=avAt(avWk),asp=W/H,D=1150,fy=1/Math.tan(10.2*Math.PI/180),nr=D-400,fr=D+400,cy=Math.cos(yaw3),sy=Math.sin(yaw3),sp=asp<.75?62:70;
+  const A=avPrefs(AV.sx),{w,m}=avAt(avWk),asp=W/H,D=1150,fy=1/Math.tan(10.2*Math.PI/180),nr=D-400,fr=D+400,cy=Math.cos(yaw3),sy=Math.sin(yaw3),sp=asp<.8?74:80;
   const figs=[[-sp,AV.cur/AV.h2,0],[sp,w/AV.h2,m]];
   for(const [ox,bmi,mm] of figs){const B=body3d(AV.sx,bmi,mm,A);
     // M = P · T(0,-181,-D) · T(ox) · Ry(yaw), en colonnes
@@ -1384,12 +1411,12 @@ async function measureSide(file){if(!file||!AV)return;const stt=$('s3st');const 
     for(let y=0;y<H&&top<0;y++)for(let x=cx0-bw;x<=cx0+bw;x+=2)if(M(x,y)){top=y;break}
     for(let y=H-1;y>=0&&bot<0;y--)for(let x=cx0-bw*1.5;x<=cx0+bw*1.5;x+=2)if(M(x,y)){bot=y;break}
     if(top<0||bot<=top){say('Ton corps entier doit être visible, de profil.');return}
-    const sc=(bot-top)/(MB-MT),fem=AV.sx!=='h',bmi=AV.cur/AV.h2,f=Math.max(-.35,Math.min(1.6,(bmi-22)/10)),g=geo(AV.sx,bmi,0),d={};
+    const sc=(bot-top)/(MB-MT),bmi=AV.cur/AV.h2,d={};await mhLoad();const S=mhStats(mhShape(AV.sx,bmi,0)),inv=MHY.map(([a,b])=>[b,a]);
     const runW=(x,y)=>{if(!M(x,y)){let k=1;while(k<12&&!M(x-k,y)&&!M(x+k,y))k++;if(k>=12)return 0;x=M(x-k,y)?x-k:x+k}let a=x,b=x;while(M(a-1,y))a--;while(M(b+1,y))b++;return b-a+1};
     const midX=(i,j,y)=>{const a=P(i),b=P(j);return a.x+(b.x-a.x)*Math.max(0,Math.min(1,(y-a.y)/((b.y-a.y)||1)))};
     for(const [k,my] of ZONES.filter(z=>z[0]!=='chevilles')){const y=Math.round(top+(my-MT)*sc);let x,half;
-      if(my<246){x=my<160?(P(11).x+P(12).x)/2:(P(23).x+P(24).x)/2;const [bf,bb]=torsoDepth(my,fem,f,0);half=(bf+bb)/2}
-      else{x=my<306?(midX(23,25,y)+midX(24,26,y))/2:(midX(25,27,y)+midX(26,28,y))/2;const [,h]=lerpT(g.legs,my),[bf,bb]=legDepth(my,h);half=(bf+bb)/2}
+      const b=Math.max(0,Math.min(99,Math.round(lerpA(inv,my)[0]/4)));if(my<246){x=my<160?(P(11).x+P(12).x)/2:(P(23).x+P(24).x)/2;half=(S.tz1[b]-S.tz0[b])/2}
+      else{x=my<306?(midX(23,25,y)+midX(24,26,y))/2:(midX(25,27,y)+midX(26,28,y))/2;half=(S.lz1[0][b]-S.lz0[0][b])/2}
       const wpx=runW(x,y);if(wpx)d[k]=Math.round(Math.max(.6,Math.min(1.7,wpx/2/sc/half))*100)/100}
     if(Object.keys(d).length<4){say('Mesure impossible : tiens-toi de profil, en entier, devant un fond uni.');return}
     SIDE={d};try{localStorage.setItem('prog-side',JSON.stringify(SIDE))}catch(x){}renderAvatar();toast('Profil mesuré : ton mannequin a pris ta profondeur')}
