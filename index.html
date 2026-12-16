@@ -399,7 +399,13 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 
 <section class="view band" id="v-notifications"><div class="wrap">
   <h2>Mes notifications</h2>
-  <p class="mute" style="margin:6px 0 18px">Choisis quand être prévenu·e avant chaque séance, et la phrase qui te motivera. Tes jours et heures de séance se règlent dans Réglages.</p>
+  <p class="mute" style="margin:6px 0 14px">Choisis quand être prévenu·e avant chaque séance, et la phrase qui te motivera. Tes jours et heures de séance se règlent dans Réglages.</p>
+  <div class="card" style="margin-bottom:18px;border:2px solid var(--main)">
+    <h3 style="margin:0">Important : pour recevoir tes rappels app fermée</h3>
+    <p style="margin:6px 0 10px">Les rappels de l'app ne s'affichent que <b>quand elle est ouverte</b> : téléphone verrouillé ou app fermée, ils n'arrivent pas. Pour être prévenu·e à coup sûr, ajoute tes séances à l'agenda de ton téléphone (une seule fois) : c'est lui qui sonnera, avec ta phrase, à chaque rappel choisi ci-dessous.</p>
+    <button type="button" class="p" id="nics2">Ajouter mes séances et rappels à mon agenda</button>
+    <p class="small mute" style="margin:8px 0 0">Sur iPhone : une page s'ouvre avec tes séances, touche « Ajouter tout ». Refais-le si tu changes tes jours, tes heures ou tes rappels.</p>
+  </div>
   <div class="two">
     <div class="card" style="display:grid;gap:12px">
       <label style="color:var(--ink);font-size:17px;display:block"><input type="checkbox" id="non"> <b>Activer les rappels</b></label>
@@ -1576,7 +1582,7 @@ function schedule(){
     timers.push(setTimeout(()=>{if(fired(u.ds+u.r.id))return;showNotif(`Séance ${u.p} à ${new Date(u.at0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`,u.r.msg||SES[u.p].n,u.ds+u.r.id)},Math.max(0,wait)))}
 }
 function icsText(){
-  const esc2=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const esc2=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
   const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
   const st0=parse(st.profile.start),end=new Date(st0);end.setDate(end.getDate()+LEN()*7);end.setHours(23,59,0,0);
   const from=new Date(Math.max(Date.now(),st0.getTime()));from.setHours(0,0,0,0);const nt=notif();
@@ -1738,8 +1744,15 @@ $('nperm').addEventListener('click',e=>{if(e.target.closest('#nask'))askPerm()})
 $('ntest').onclick=()=>{const r=notif().list[nSel]||notif().list[0]||{msg:'Prête pour ta séance ?'};const k=planned(todayS())||'A';showNotif(`Séance ${k} · ${SES[k].n}`,r.msg||'Prête pour ta séance ?','test')};
 $('nics').onclick=()=>{
   if(/claude\.ai|claudeusercontent/.test(location.hostname)){$('nicsnote').textContent='Le téléchargement est bloqué dans la version Claude : fais-le depuis l\'app installée sur ton téléphone.';return}
-  try{const b=new Blob([icsText()],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='mes-seances.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Ouvre le fichier pour l\'ajouter à ton agenda')}catch(e){$('nicsnote').textContent='Impossible de créer le fichier sur cet appareil.'}
+  if(!notif().on){const n=readNotif();n.on=true;saveNotif(n,1);fillNotif()}
+  try{const ics=icsText(),b=new Blob([ics],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b);
+    const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(ios){// iPhone : on ouvre le fichier, Safari propose « Ajouter tout » à Calendrier
+      const w=window.open(u,'_blank');if(!w)location.href=u;toast('Touche « Ajouter tout » pour l\'ajouter à Calendrier')}
+    else{const a=document.createElement('a');a.href=u;a.download='mes-seances.ics';document.body.appendChild(a);a.click();a.remove();toast('Ouvre le fichier pour l\'ajouter à ton agenda')}
+    setTimeout(()=>URL.revokeObjectURL(u),120000)}catch(e){$('nicsnote').textContent='Impossible de créer le fichier sur cet appareil.'}
 };
+$('nics2').onclick=()=>$('nics').click();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
 $('morex').onclick=()=>$('more').close();
 $('more').addEventListener('click',e=>{if(e.target.closest('a')||e.target===$('more'))$('more').close()});
