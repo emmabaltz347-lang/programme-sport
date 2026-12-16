@@ -426,7 +426,8 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
       <div class="card"><h3>Être prévenu·e même app fermée</h3>
         <p style="margin:6px 0 10px">Un site web ne peut pas envoyer de notification quand il est fermé. La solution la plus fiable : ajouter tes séances et tes rappels à l'agenda de ton téléphone. C'est lui qui te préviendra, à l'heure exacte, avec ta phrase.</p>
         <button type="button" class="y" id="nics">Ajouter mes séances à mon agenda</button>
-        <p class="small mute" style="margin:10px 0 0" id="nicsnote">Sur iPhone, si rien ne se passe depuis l'icône de l'écran d'accueil, ouvre l'app dans Safari et touche à nouveau ce bouton. Refais-le si tu changes tes jours, tes heures ou tes rappels.</p>
+        <button type="button" id="nicsh" style="margin-top:8px">Ça ne marche pas ? Partager le fichier</button>
+        <p class="small mute" style="margin:10px 0 0" id="nicsnote">Sur iPhone : une fenêtre « Ajouter tout » s'ouvre. Si rien ne se passe, touche « Partager le fichier », choisis « Enregistrer dans Fichiers », puis ouvre le fichier depuis l'app Fichiers. Refais-le si tu changes tes jours, tes heures ou tes rappels.</p>
       </div>
     </div>
   </div>
@@ -1785,15 +1786,25 @@ $('nideas').addEventListener('click',e=>{const b=e.target.closest('[data-idea]')
 async function askPerm(){try{if(typeof Notification==='undefined')return;await Notification.requestPermission()}catch(e){}fillNotif()}
 $('nperm').addEventListener('click',e=>{if(e.target.closest('#nask'))askPerm()});
 $('ntest').onclick=()=>{const r=notif().list[nSel]||notif().list[0]||{msg:'Prête pour ta séance ?'};const k=planned(todayS())||'A';showNotif(`Séance ${k} · ${SES[k].n}`,r.msg||'Prête pour ta séance ?','test')};
-$('nics').onclick=()=>{
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('nics').onclick=async()=>{
   if(/claude\.ai|claudeusercontent/.test(location.hostname)){$('nicsnote').textContent='Le téléchargement est bloqué dans la version Claude : fais-le depuis l\'app installée sur ton téléphone.';return}
   if(!notif().on){const n=readNotif();n.on=true;saveNotif(n,1);fillNotif()}
-  try{const ics=icsText(),b=new Blob([ics],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b);
-    const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    if(ios){// iPhone : on ouvre le fichier, Safari propose « Ajouter tout » à Calendrier
-      const w=window.open(u,'_blank');if(!w)location.href=u;toast('Touche « Ajouter tout » pour l\'ajouter à Calendrier')}
-    else{const a=document.createElement('a');a.href=u;a.download='mes-seances.ics';document.body.appendChild(a);a.click();a.remove();toast('Ouvre le fichier pour l\'ajouter à ton agenda')}
-    setTimeout(()=>URL.revokeObjectURL(u),120000)}catch(e){$('nicsnote').textContent='Impossible de créer le fichier sur cet appareil.'}
+  let ics;try{ics=icsText()}catch(e){$('nicsnote').textContent='Impossible de préparer tes séances : vérifie tes jours et heures dans Réglages.';return}
+  if(isIOS()){
+    // iPhone : le fichier est servi par l'app elle-même à une vraie adresse, ouverte dans la même fenêtre.
+    try{if(!('caches' in window)||!navigator.serviceWorker||!navigator.serviceWorker.controller)throw 0;
+      const c=await caches.open('prog-ics');await c.put('mes-seances.ics',new Response(ics,{headers:{'Content-Type':'text/calendar; charset=utf-8'}}));
+      const chk=await fetch('mes-seances.ics?t='+Date.now(),{cache:'no-store'});if(!/calendar/.test(chk.headers.get('content-type')||''))throw 0;
+      toast('Touche « Ajouter tout » pour l\'ajouter à Calendrier');location.href='mes-seances.ics?v='+Date.now();return}catch(e){}
+    try{const u='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);location.href=u;toast('Touche « Ajouter tout » pour l\'ajouter à Calendrier')}catch(e){$('nicsnote').textContent='Impossible d\'ouvrir le fichier : essaie « Partager le fichier » ci-dessous.'}
+    return}
+  try{const b=new Blob([ics],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='mes-seances.ics';document.body.appendChild(a);a.click();a.remove();toast('Ouvre le fichier pour l\'ajouter à ton agenda');setTimeout(()=>URL.revokeObjectURL(u),120000)}catch(e){$('nicsnote').textContent='Impossible de créer le fichier sur cet appareil.'}
+};
+$('nicsh').onclick=async()=>{
+  let f;try{f=new File([icsText()],'mes-seances.ics',{type:'text/calendar'})}catch(e){return}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Mes séances'})}catch(e){}}
+  else $('nicsnote').textContent='Le partage de fichier n\'est pas possible sur cet appareil.';
 };
 $('nics2').onclick=()=>$('nics').click();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
