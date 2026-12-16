@@ -236,6 +236,10 @@ details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] sum
 .zl rect{fill:var(--acc)}.zl text{fill:var(--onacc);font:700 12px "Plus Jakarta Sans",sans-serif}
 #phz .chip{min-height:32px;border:1.5px solid var(--line);background:var(--card)}#phz .chip.on{border-color:var(--main);background:var(--soft)}
 .avm{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:320px;margin:10px 0 4px}
+.av3{position:relative;margin-top:8px;border-radius:18px;background:radial-gradient(ellipse 22% 3.5% at 29% 95%,#0003,#0000),radial-gradient(ellipse 22% 3.5% at 71% 95%,#0003,#0000),linear-gradient(var(--bg),var(--soft))}
+#av3c{display:block;width:100%;height:min(62vh,430px);touch-action:pan-y;cursor:grab}
+.av3 .chips{position:absolute;top:8px;left:8px;right:8px;justify-content:center}.av3 .chip{min-height:30px;padding:4px 12px;font-size:13px;background:var(--card)}
+.avs.cap{margin-top:4px}
 .avs.ph canvas{width:100%;height:auto;display:block;border-radius:16px;background:var(--bg)}
 .avs.ph .drag canvas{touch-action:pan-y}
 .phempty{display:grid;justify-items:center;text-align:center;gap:6px;padding:18px 8px 8px}.phempty svg{width:44px;height:44px;color:var(--main)}.phempty p{margin:0}
@@ -554,7 +558,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
   <div><div class="lab2">Teint</div><div class="swr" id="avskin"></div></div>
   <button type="button" class="p" id="avok">Terminé</button>
 </div></dialog>
-<input type="file" id="phfile" accept="image/*" hidden>
+<input type="file" id="phfile" accept="image/*" hidden><input type="file" id="sidefile" accept="image/*" hidden>
 <dialog id="phdlg" aria-label="Régler ma photo"><div style="display:grid;gap:10px">
   <div class="row sp"><h2>Ma photo</h2><button type="button" id="phx" aria-label="Fermer">✕</button></div>
   <p class="small mute" style="margin:0">Le contour se cale tout seul sur ton corps. Tu peux ensuite affiner : fais glisser le contour avec un doigt pour le déplacer, les repères tête et pieds pour la hauteur, ou pince avec deux doigts, à l'horizontale sur une zone pour sa largeur, à la verticale pour la hauteur.</p>
@@ -1087,6 +1091,7 @@ function morph(a,b){if(a.tagName!==b.tagName||a.children.length!==b.children.len
   for(let i=0;i<b.children.length;i++)morph(a.children[i],b.children[i])}
 let avRaf=0;
 function avUpdate(){cancelAnimationFrame(avRaf);avRaf=requestAnimationFrame(()=>{const fg=document.querySelector('#av .avs figure:nth-child(2)');if(!fg||!AV)return;
+  if($('av3c')){draw3d();fg.querySelector('figcaption').innerHTML=avCap(avWk);return}
   if($('phB')){drawPhotos();fg.querySelector('figcaption').innerHTML=avCap(avWk);return}
   const {w,m}=avAt(avWk),svg=new DOMParser().parseFromString(body(AV.sx,w/AV.h2,m,'R'),'image/svg+xml').documentElement,old=fg.querySelector('svg');
   if(old)morph(old,svg);fg.querySelector('figcaption').innerHTML=avCap(avWk)})}
@@ -1103,14 +1108,16 @@ function renderAvatar(){
   AV={cur,rate,minW:20*h2,left,g,sx:c.sx,h2};
   const first=ws.length>1?+ws[0].kg:null,{w:pw,m:m1}=avAt(avWk);
   $('avsub').textContent=`${c.sx==='f'?'Femme':'Homme'}${+c.a?' · '+c.a+' ans':''} · ${h} cm`;
-  const photo=avMode()==='photo'&&PH,seg=`<div class="seg avm"><button type="button" data-avm="photo" class="${avMode()==='photo'?'on':''}">Ma photo</button><button type="button" data-avm="dessin" class="${avMode()!=='photo'?'on':''}">Silhouette</button></div>`;
+  const photo=avMode()==='photo'&&PH,seg=`<div class="seg avm"><button type="button" data-avm="photo" class="${avMode()==='photo'?'on':''}">Ma photo</button><button type="button" data-avm="dessin" class="${avMode()==='dessin'?'on':''}">Silhouette</button><button type="button" data-avm="3d" class="${avMode()==='3d'?'on':''}">3D</button></div>`,is3=avMode()==='3d';
   $('avedit').hidden=avMode()==='photo';
   if(avMode()==='photo'&&!PH){$('av').innerHTML=seg+`<div class="phempty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><p><b>Vois ton évolution sur ta vraie photo</b><br><span class="small mute">Une photo de face, de la tête aux pieds, bras un peu écartés du corps, devant un mur uni. Le contour s'ajuste tout seul. Elle reste uniquement sur ce téléphone.</span></p><button type="button" class="p" id="phadd">Ajouter ma photo</button></div>`;return}
-  $('av').innerHTML=seg+(photo?`<div class="avs ph"><figure><canvas id="phA"></canvas><figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui</span></figcaption></figure><figure class="drag"><canvas id="phB"></canvas><figcaption>${avCap(avWk)}</figcaption></figure></div>`:`<div class="avs"><figure>${body(c.sx,cur/h2,0,'L')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
+  const cap0=`<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption>`;
+  $('av').innerHTML=seg+(is3?`<div class="av3"><canvas id="av3c" aria-label="Mannequin 3D : aujourd'hui à gauche, projection à droite"></canvas><div class="chips"><button type="button" class="chip" data-v3="0">Face</button><button type="button" class="chip" data-v3="1.5708">Profil</button><button type="button" class="chip" data-v3="3.1416">Dos</button></div></div><div class="avs cap"><figure>${cap0}</figure><figure>${'<figcaption>'+avCap(avWk)+'</figcaption>'}</figure></div>`:photo?`<div class="avs ph"><figure><canvas id="phA"></canvas><figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui</span></figcaption></figure><figure class="drag"><canvas id="phB"></canvas><figcaption>${avCap(avWk)}</figcaption></figure></div>`:`<div class="avs"><figure>${body(c.sx,cur/h2,0,'L')}<figcaption><b>${num(cur,1)} kg</b><span>Aujourd'hui${first!==null&&Math.abs(cur-first)>=.1?' · '+(cur<first?'−':'+')+num(Math.abs(cur-first),1)+' kg depuis le début':''}</span></figcaption></figure>
   <figure class="drag">${body(c.sx,pw/h2,m1,'R')}<figcaption>${avCap(avWk)}</figcaption></figure></div>`)+`
   <label class="avr">Glisse pour voir ton évolution<input type="range" id="avw" min="0" max="${left}" step="0.05" value="${avWk}"></label>
   <div class="avt"><span>Aujourd'hui</span><span>${rawWeek()<=LEN()?'Fin du programme':'Dans '+left+' semaines'}</span></div>
-  <p class="small mute" style="margin:6px 0 0">Projection indicative${cn?' basée sur ton objectif calorique':''} (${GOALS[g].n.toLowerCase()}${rate>0?', environ '+num(rate,2)+' kg perdus par semaine au début':rate<0?', environ '+num(-rate,2)+' kg pris par semaine au début':''}). Tu peux aussi glisser ton doigt sur la silhouette de droite.</p>`;
+  <p class="small mute" style="margin:6px 0 0">Projection indicative${cn?' basée sur ton objectif calorique':''} (${GOALS[g].n.toLowerCase()}${rate>0?', environ '+num(rate,2)+' kg perdus par semaine au début':rate<0?', environ '+num(-rate,2)+' kg pris par semaine au début':''}). ${is3?'Fais tourner les mannequins avec ton doigt. '+(PH&&PH.z?'Largeurs prises sur ta photo':'Ajoute ta photo dans « Ma photo » pour caler les largeurs')+(SIDE?', profondeur prise sur ta photo de profil.':', profondeur estimée.'):'Tu peux aussi glisser ton doigt sur la silhouette de droite.'}</p>`;
+  if(is3){$('av').insertAdjacentHTML('beforeend',`<div class="row" style="margin-top:10px;align-items:center"><button type="button" class="sm" id="s3add">${SIDE?'Changer ma photo de profil':'Ajouter une photo de profil (optionnel)'}</button>${SIDE?'<button type="button" class="sm" id="s3del">Retirer le profil</button>':''}</div><p class="small mute" id="s3st" style="margin:6px 0 0">${SIDE?'':'De profil, de la tête aux pieds, devant un mur uni : seule la profondeur du corps est mesurée, la photo n\'est pas gardée.'}</p>`);requestAnimationFrame(draw3d)}
   if(photo){$('av').insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><button type="button" class="sm" id="phadd">Régler ou changer ma photo</button></div>');drawPhotos()}
 }
 /* ---------- ma photo ---------- */
@@ -1240,7 +1247,7 @@ function fitFromLm(lm,g,ar){const P=i=>lm[i]||{x:.5,y:.5,visibility:0};if([11,12
 async function autoFit(){if(!phEdit||!phEdit.src)return;const b=$('phauto'),stt=$('phst'),src=phEdit.src,u0=phUser;b.disabled=true;
   const say=t=>{stt.textContent=t};let step='chargement';
   try{say(poseP.m?'Analyse de la photo…':'Chargement de la détection (1re fois, quelques secondes)…');
-    const im0=await loadImg(src),Hs=Math.min(640,im0.naturalHeight),Ws=Math.round(im0.naturalWidth*Hs/im0.naturalHeight),im=document.createElement('canvas');im.width=Ws;im.height=Hs;im.getContext('2d').drawImage(im0,0,0,Ws,Hs);
+    const im0=await loadImg(src),Hs=Math.round(Math.min(640,im0.naturalHeight)/8)*8,Ws=Math.max(8,Math.round(im0.naturalWidth*Hs/im0.naturalHeight/8)*8),im=document.createElement('canvas');im.width=Ws;im.height=Hs;im.getContext('2d').drawImage(im0,0,0,Ws,Hs);
     let r=null,res=null;
     try{const pl=await timeout(poseModel(true),60000,'chargement trop long');step='analyse';say('Analyse de la photo…');await nap(60);
       r=await timeout(new Promise((ok,ko)=>{try{pl.detect(im,o=>{try{const lm=o.landmarks&&o.landmarks[0];if(!lm){ok(null);return}const m=o.segmentationMasks&&o.segmentationMasks[0];
@@ -1286,6 +1293,108 @@ let phZone=null;
   if(drag==='move'){const dx=(e.clientX-mv.x)/r.width,dy=(e.clientY-mv.y)/r.height,d=Math.max(-.3-mv.top,Math.min(1.15-mv.feet,dy));phEdit.cx=Math.max(.05,Math.min(.95,mv.cx+dx));phEdit.top=mv.top+d;phEdit.feet=mv.feet+d;drawCal();return}
   if(drag==='cx')phEdit.cx=Math.max(.1,Math.min(.9,fx));else if(drag==='top')phEdit.top=Math.max(0,Math.min(phEdit.feet-.3,fy));else phEdit.feet=Math.min(1,Math.max(phEdit.top+.3,fy));drawCal()});
  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size)drag=null};sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end)}
+/* ---------- mannequin 3D (petit moteur WebGL, calculé sur le téléphone) ---------- */
+let SIDE=null;try{SIDE=JSON.parse(localStorage.getItem('prog-side')||'null')}catch(e){}
+const hex3=h=>{h=(h||'').trim();if(/^#[0-9a-f]{3}$/i.test(h))h='#'+[...h.slice(1)].map(c=>c+c).join('');return /^#[0-9a-f]{6}$/i.test(h)?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255):[.5,.5,.55]};
+const css3=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();const x=document.createElement('canvas').getContext('2d');x.fillStyle='#808088';x.fillStyle=c;return hex3(x.fillStyle)};
+const lerpA=(arr,y)=>{if(y<=arr[0][0])return arr[0].slice(1);for(let i=1;i<arr.length;i++)if(y<=arr[i][0]){const a=arr[i-1],b=arr[i],t=(y-a[0])/(b[0]-a[0]);return a.slice(1).map((v,k)=>v+(b[k+1]-v)*t)}return arr[arr.length-1].slice(1)};
+// profondeur du tronc (avant, arrière) selon la morphologie
+function torsoDepth(y,fem,f,m){const T=[[86,7.5,7.5],[94,8.5,8.5],[104,10,11],[120,fem?15:14.5,12],[132,fem?18+6*f:15+4*m,12+.5*m],[146,fem?15:14.5,11.5],[165,12.5*(1+.5*f),10.5],[182,12.5*(1+.9*f),10.5*(1+.3*f)],[200,13.5*(1+.8*f),(fem?14:12)*(1+.4*f)],[214,13.5*(1+.6*f),(fem?17:14)*(1+.45*f)*(1+.08*m)],[230,13*(1+.5*f),(fem?16:13)*(1+.4*f)],[248,12*(1+.5*f),12*(1+.4*f)],[256,9,9],[262,5,5]];return lerpA(T,y).map(v=>v*(y<100?1.25:1.42))}
+function legDepth(y,a){const k=lerpA([[236,.95,1.05],[290,.95,1.05],[306,.9,.85],[336,.72,1.18],[366,.9,.95],[380,.9,.9]],y);return [a*k[0],a*k[1]]}
+// mesure = largeur (photo de face) et profondeur (photo de profil, sinon estimée)
+function body3d(sx,bmi,m,A){
+  const fem=sx!=='h',f=Math.max(-.35,Math.min(1.6,(bmi-22)/10)),g=geo(sx,bmi,m),Z=PH&&PH.z?PH:null,Dz=SIDE&&SIDE.d?{z:SIDE.d}:null;
+  const zw=y=>zMul(Z,y),zd=y=>Dz?zMul(Dz,y):1+(zw(y)-1)*.5;
+  const skin=hex3(A.skin),hair=hex3(A.hc),main=css3('--main'),dark=[.16,.16,.19],shoe=[.93,.93,.94];
+  const pos=[],col=[],nrm=[],idx=[],cen=[];
+  // tube : anneaux [y,cx,cz,a,bf,bb], couleur par anneau (fonction de y et de l'angle)
+  const tube=(R,cf,N=30,p=1,caps=true)=>{const b0=pos.length/3;
+    for(const [y,cx,cz,a,bf,bb] of R)for(let j=0;j<N;j++){const t=j/N*Math.PI*2,co=Math.cos(t),si=Math.sin(t),ex=v=>Math.sign(v)*Math.abs(v)**p;
+      pos.push(cx+a*ex(co),MB-y,cz+(si>0?bf:bb)*ex(si));cen.push(cx,MB-y,cz);col.push(...cf(y,co,si))}
+    for(let i=0;i<R.length-1;i++)for(let j=0;j<N;j++){const a=b0+i*N+j,b=b0+i*N+(j+1)%N,c=a+N,d=b+N;idx.push(a,c,b,b,c,d)}
+    if(caps)for(const i of [0,R.length-1]){const [y,cx,cz]=R[i],k=pos.length/3;pos.push(cx,MB-y,cz);cen.push(cx,MB-y+(i?1:-1),cz);col.push(...cf(y,1,0));for(let j=0;j<N;j++)idx.push(k,b0+i*N+j,b0+i*N+(j+1)%N)}};
+  const ell=(cx,cy,cz,rx,ry,rz,c,n=12,sh=()=>1)=>{const R=[];for(let i=0;i<=n;i++){const ph=i/n*Math.PI,y=cy-ry*Math.cos(ph),s=Math.max(.02,Math.sin(ph))*sh(y);R.push([y,cx,cz,rx*s,rz*s,rz*s])}tube(R,()=>c,24,1,false)};
+  // tronc
+  const ta=y=>(y<108?lerpA([[86,g.N*1.3],[93,g.N*1.3+(g.S-g.N*1.3)*.5],[99,g.S*.83],[104,g.S*.96],[108,g.S]],y)[0]:y>240?lerpA([[240,lerpT(g.torso,240)[0]],[248,g.TO*.98],[256,g.TO*.86],[262,g.gi+3]],y)[0]:lerpT(g.torso,y)[0])*zw(y);
+  const top0=fem?110:100,top1=fem?186:222,bot0=fem?196:214;
+  const tcol=(y,co,si)=>y>=bot0?dark:(y>=(si>0?top0:top0-6)&&y<=top1)?main:skin;
+  const TY=[86,90,93,96,99,102,105,108,top0-6,top0-5,top0,top0+1,120,132,146,160,172,top1,top1+1,bot0-1,bot0,200,214,228,240,248,256,262].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
+  tube(TY.map(y=>{const [bf,bb]=torsoDepth(y,fem,f,m),d=zd(y);return [y,0,0,ta(y),bf*d,bb*d]}),tcol,40,.94);
+  // jambes
+  const lend=fem?340:292,LY=[244,252,268,286,lend,lend+1,300,306,318,336,352,366,372,378].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
+  for(const s of [-1,1]){const R=LY.map(y=>{const [c,h0]=lerpT(g.legs,Math.max(252,y)),h=y<252?h0*.75:h0,a=h*zw(y),[bf,bb]=legDepth(y,a),d=zd(y);return [y,s*c,y>320&&y<366?-1.5:0,a,bf*d,bb*d]});
+    tube(R,y=>y<=lend?dark:skin,26);const [c,,]=lerpT(g.legs,380);ell(s*c,383,4,g.an+1.5,5,12.5,shoe,8)}
+  // bras
+  const sw=g.S*zw(108),rs=y=>lerpA([[95,3.5],[99,6.2],[104,7.5*(1+.3*f+.25*m)],[118,6.4*(1+.35*f+.3*m)],[150,5.3*(1+.35*f+.25*m)],[166,4.3*(1+.2*f+.1*m)],[186,4.5*(1+.25*f+.18*m)],[226,3.3*(1+.1*f)],[236,3.1]],y)[0]*(fem?1:1.18);
+  const AY=[95,99,104,110,116,124,138,152,166,180,196,212,226,236];let px=null;
+  const ax=AY.map(y=>{const base=sw-6+(y-96)*.06,need=y<130?0:ta(y)+rs(y)+1.5;let x=Math.max(base,need);if(px!==null)x=Math.max(x,px-.4);px=x;return x});
+  for(const s of [-1,1]){tube(AY.map((y,i)=>[y,s*ax[i],0,rs(y),rs(y)*.95,rs(y)*.95]),(y,co,si)=>fem||y>110?skin:main,20);ell(s*(ax[ax.length-1]+.6),246,1,2.7,9.5,4.8,skin,8)}
+  // cou, tête, nez
+  const nk=g.N*1.12;tube([[62,0,-1,nk*.95,nk*.9,nk*.95],[80,0,-1.5,nk,nk*.9,nk],[92,0,-2,nk*1.15,nk,nk*1.05]],()=>skin,22,1,false);
+  const jaw=y=>y>50?1-.3*Math.min(1,(y-50)/22):1;
+  ell(0,49,1.5,17.5,23,20.5,skin,18,jaw);ell(0,56,20.5,2.4,4.6,3.4,skin,6);ell(-17.2,52,0,2.2,5,3.6,skin,6);ell(17.2,52,0,2.2,5,3.6,skin,6);
+  // cheveux
+  const hs=A.hair;if(hs!=='chauve'){const sc=hs==='rases'?1.02:1.06,front=hs==='rases'||hs==='courts'?37:35,back=hs==='rases'?50:hs==='courts'?62:hs==='longs'?128:(hs==='carre'||hs==='boucles')?82:58;
+    const R=[];for(let y=24;y<=back;y+=y<70?3:8){const hy=Math.min(y,70),ph=Math.acos(Math.max(-1,Math.min(1,(49-hy)/23))),s=Math.max(.08,Math.sin(ph))*jaw(hy),a=y<70?17.5*s*sc+1.4:17.5*sc*(1-(y-70)/(back-50)*.35),bk=y<70?20.5*s*sc+2:15*(1-(y-70)/(back-50)*.4);
+      R.push([y,0,y<70?1.5:-9,a*(hs==='boucles'?1.12:1),y<=front?20.5*s*sc+2:y<70?4:3,bk*(hs==='boucles'?1.1:1)])}
+    tube(R,()=>hair,30,1);
+    if(hs==='chignon')ell(0,38,-23,9,8.5,8,hair,8);
+    if(hs==='queue')tube([[34,0,-22,5.5,4.5,4.5],[44,0,-24,6,5,5],[70,0,-23,4.6,4,4],[96,0,-19,3,2.6,2.6],[104,0,-17,1.5,1.3,1.3]],()=>hair,16)}
+  // normales (orientées vers l'extérieur de chaque anneau)
+  const n=new Float32Array(pos.length);for(let i=0;i<idx.length;i+=3){const [a,b,c]=[idx[i]*3,idx[i+1]*3,idx[i+2]*3],ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    for(const k of [a,b,c]){n[k]+=nx;n[k+1]+=ny;n[k+2]+=nz}}
+  for(let k=0;k<n.length;k+=3){const rx=pos[k]-cen[k],ry=pos[k+1]-cen[k+1],rz=pos[k+2]-cen[k+2];if(n[k]*rx+n[k+1]*ry+n[k+2]*rz<0){n[k]=-n[k];n[k+1]=-n[k+1];n[k+2]=-n[k+2]}}
+  return {pos:new Float32Array(pos),nrm:n,col:new Float32Array(col),idx:new Uint16Array(idx)}}
+let G3=null,yaw3=.45,yawT=null;
+function gl3(cv){if(G3&&G3.cv===cv)return G3;const gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)return null;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c;uniform mat4 M;uniform vec2 R;varying vec3 vn,vc;void main(){vn=vec3(R.x*n.x+R.y*n.z,n.y,-R.y*n.x+R.x*n.z);vc=c;gl_Position=M*vec4(p,1.);}'));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vn,vc;void main(){vec3 N=normalize(vn),L=normalize(vec3(.45,.55,.75)),V=vec3(0.,0.,1.),H=normalize(L+V);float d=max(dot(N,L),0.),h=.5+.5*N.y,rim=pow(1.-max(dot(N,V),0.),2.5),s=pow(max(dot(N,H),0.),36.)*.18;vec3 c=vc*(.34+.2*h+.62*d)+s+rim*.16*vec3(1.,.96,.92);gl_FragColor=vec4(c,1.);}'));
+  gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
+  G3={cv,gl,pr,b:{p:gl.createBuffer(),n:gl.createBuffer(),c:gl.createBuffer(),i:gl.createBuffer()},M:gl.getUniformLocation(pr,'M'),R:gl.getUniformLocation(pr,'R')};return G3}
+function draw3d(){const cv=$('av3c');if(!cv||!AV)return;const G=gl3(cv);if(!G){cv.replaceWith(Object.assign(document.createElement('p'),{className:'mute',textContent:'La 3D n\'est pas disponible sur cet appareil.'}));return}
+  const {gl,pr}=G,dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);
+  const A=avPrefs(AV.sx),{w,m}=avAt(avWk),asp=W/H,D=1150,fy=1/Math.tan(10.2*Math.PI/180),nr=D-400,fr=D+400,cy=Math.cos(yaw3),sy=Math.sin(yaw3),sp=asp<.75?62:70;
+  const figs=[[-sp,AV.cur/AV.h2,0],[sp,w/AV.h2,m]];
+  for(const [ox,bmi,mm] of figs){const B=body3d(AV.sx,bmi,mm,A);
+    // M = P · T(0,-181,-D) · T(ox) · Ry(yaw), en colonnes
+    const a=fy/asp,b=fy,c=(fr+nr)/(nr-fr),d=2*fr*nr/(nr-fr),tx=ox,ty=-181,tz=-D;
+    const M=[a*cy,0,-sy*c,sy,0,b,0,0,a*sy,0,cy*c,-cy,a*tx,b*ty,c*tz+d,-tz];
+    gl.uniformMatrix4fv(G.M,false,new Float32Array(M));gl.uniform2f(G.R,cy,sy);
+    for(const [k,arr,loc] of [['p',B.pos,'p'],['n',B.nrm,'n'],['c',B.col,'c']]){gl.bindBuffer(gl.ARRAY_BUFFER,G.b[k]);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);const l=gl.getAttribLocation(pr,loc);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G.b.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,B.idx,gl.DYNAMIC_DRAW);gl.drawElements(gl.TRIANGLES,B.idx.length,gl.UNSIGNED_SHORT,0)}}
+function spin3(t){yawT=t;const go=()=>{if(yawT===null)return;let d=yawT-yaw3;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.01){yaw3=yawT;yawT=null;draw3d();return}yaw3+=d*.2;draw3d();requestAnimationFrame(go)};requestAnimationFrame(go)}
+{let x0=null,y0=0;document.addEventListener('pointerdown',e=>{if(e.target.id!=='av3c')return;x0=e.clientX;y0=yaw3;yawT=null;try{e.target.setPointerCapture(e.pointerId)}catch(x){}});
+ document.addEventListener('pointermove',e=>{if(x0===null||e.target.id!=='av3c')return;yaw3=y0+(e.clientX-x0)*.012;draw3d()});
+ const end=()=>{x0=null};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ document.addEventListener('click',e=>{const v=e.target.closest('[data-v3]');if(v){spin3(+v.dataset.v3);return}
+  if(e.target.closest('#s3add'))$('sidefile').click();
+  if(e.target.closest('#s3del')){SIDE=null;try{localStorage.removeItem('prog-side')}catch(x){}renderAvatar()}});
+ window.addEventListener('resize',()=>{if($('av3c'))draw3d()})}
+// photo de profil : on ne garde que les mesures de profondeur, pas la photo
+async function measureSide(file){if(!file||!AV)return;const stt=$('s3st');const say=t=>{if($('s3st'))$('s3st').textContent=t};say('Chargement de la détection…');
+  try{const src=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(file)}),im0=await loadImg(src);
+    const Hs=Math.round(Math.min(640,im0.naturalHeight)/8)*8,Ws=Math.max(8,Math.round(im0.naturalWidth*Hs/im0.naturalHeight/8)*8),im=document.createElement('canvas');im.width=Ws;im.height=Hs;im.getContext('2d').drawImage(im0,0,0,Ws,Hs);
+    const pl=await timeout(poseModel(true),60000,'chargement trop long');say('Analyse du profil…');await nap(60);
+    const r=await timeout(new Promise((ok,ko)=>{try{pl.detect(im,o=>{try{const lm=o.landmarks&&o.landmarks[0],mk=o.segmentationMasks&&o.segmentationMasks[0];ok(lm&&mk?{lm:lm.map(p=>({x:p.x,y:p.y})),mk:mk.getAsFloat32Array().slice(),W:mk.width,H:mk.height}:null)}catch(e){ko(e)}})}catch(e){ko(e)}}),15000,'analyse trop longue');
+    if(!r){say('Je ne trouve pas de personne sur cette photo.');return}
+    const {lm,mk,W,H}=r,M=(x,y)=>x>=0&&x<W&&y>=0&&y<H&&mk[(y|0)*W+(x|0)]>.5,P=i=>({x:lm[i].x*W,y:lm[i].y*H});
+    const cx0=(P(11).x+P(12).x+P(23).x+P(24).x)/4,bw=.25*W;let top=-1,bot=-1;
+    for(let y=0;y<H&&top<0;y++)for(let x=cx0-bw;x<=cx0+bw;x+=2)if(M(x,y)){top=y;break}
+    for(let y=H-1;y>=0&&bot<0;y--)for(let x=cx0-bw*1.5;x<=cx0+bw*1.5;x+=2)if(M(x,y)){bot=y;break}
+    if(top<0||bot<=top){say('Ton corps entier doit être visible, de profil.');return}
+    const sc=(bot-top)/(MB-MT),fem=AV.sx!=='h',bmi=AV.cur/AV.h2,f=Math.max(-.35,Math.min(1.6,(bmi-22)/10)),g=geo(AV.sx,bmi,0),d={};
+    const runW=(x,y)=>{if(!M(x,y)){let k=1;while(k<12&&!M(x-k,y)&&!M(x+k,y))k++;if(k>=12)return 0;x=M(x-k,y)?x-k:x+k}let a=x,b=x;while(M(a-1,y))a--;while(M(b+1,y))b++;return b-a+1};
+    const midX=(i,j,y)=>{const a=P(i),b=P(j);return a.x+(b.x-a.x)*Math.max(0,Math.min(1,(y-a.y)/((b.y-a.y)||1)))};
+    for(const [k,my] of ZONES.filter(z=>z[0]!=='chevilles')){const y=Math.round(top+(my-MT)*sc);let x,half;
+      if(my<246){x=my<160?(P(11).x+P(12).x)/2:(P(23).x+P(24).x)/2;const [bf,bb]=torsoDepth(my,fem,f,0);half=(bf+bb)/2}
+      else{x=my<306?(midX(23,25,y)+midX(24,26,y))/2:(midX(25,27,y)+midX(26,28,y))/2;const [,h]=lerpT(g.legs,my),[bf,bb]=legDepth(my,h);half=(bf+bb)/2}
+      const wpx=runW(x,y);if(wpx)d[k]=Math.round(Math.max(.6,Math.min(1.7,wpx/2/sc/half))*100)/100}
+    if(Object.keys(d).length<4){say('Mesure impossible : tiens-toi de profil, en entier, devant un fond uni.');return}
+    SIDE={d};try{localStorage.setItem('prog-side',JSON.stringify(SIDE))}catch(x){}renderAvatar();toast('Profil mesuré : ton mannequin a pris ta profondeur')}
+  catch(e){console.warn(e);say('Détection indisponible ('+String((e&&e.message)||e).slice(0,80)+').')}}
+$('sidefile').addEventListener('change',e=>{measureSide(e.target.files[0]);e.target.value=''});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-avm]');if(t){try{localStorage.setItem('prog-avmode',t.dataset.avm)}catch(x){}renderAvatar();return}
   if(e.target.closest('#phadd')){phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(PH)openPhotoDlg();else $('phfile').click()}});
 
