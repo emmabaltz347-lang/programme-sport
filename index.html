@@ -233,6 +233,8 @@ header .wrap{display:block;max-width:720px}
 details.tips summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none;display:flex;justify-content:space-between}
 details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] summary::after{content:'–'}
 [hidden]{display:none!important}
+.zl rect{fill:var(--acc)}.zl text{fill:var(--onacc);font:700 12px "Plus Jakarta Sans",sans-serif}
+#phz .chip{min-height:32px;border:1.5px solid var(--line);background:var(--card)}#phz .chip.on{border-color:var(--main);background:var(--soft)}
 .avm{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:320px;margin:10px 0 4px}
 .avs.ph canvas{width:100%;height:auto;display:block;border-radius:16px;background:var(--bg)}
 .avs.ph .drag canvas{touch-action:pan-y}
@@ -555,9 +557,11 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 <input type="file" id="phfile" accept="image/*" hidden>
 <dialog id="phdlg" aria-label="Régler ma photo"><div style="display:grid;gap:10px">
   <div class="row sp"><h2>Ma photo</h2><button type="button" id="phx" aria-label="Fermer">✕</button></div>
-  <p class="small mute" style="margin:0">Fais glisser les repères : haut de la tête, pieds et centre du corps. Ajuste ensuite la largeur pour que le contour pointillé suive ton corps.</p>
+  <p class="small mute" style="margin:0">Fais glisser les repères : haut de la tête, pieds et centre du corps. Puis pince avec deux doigts sur une zone (taille, hanches, cuisses…) pour élargir ou resserrer le contour pointillé à cet endroit.</p>
   <div id="phstage"><img id="phimg" alt="Ma photo"><svg id="phov"></svg></div>
-  <label>Largeur du contour<input type="range" id="phk" min="0.6" max="1.6" step="0.01"></label>
+  <div class="chips" id="phz"></div>
+  <label><span id="phkl">Largeur</span><input type="range" id="phk" min="0.5" max="1.8" step="0.01"></label>
+  <button type="button" id="phrz" class="sm" style="justify-self:start">Réinitialiser les largeurs</button>
   <div class="row"><button type="button" class="p" id="phok">Enregistrer</button><button type="button" id="phnew">Changer de photo</button><button type="button" id="phdel">Supprimer</button></div>
   <p class="small mute" style="margin:0">Ta photo reste uniquement sur ce téléphone : elle n'est envoyée nulle part et n'est pas incluse dans la copie de tes données.</p>
 </div></dialog>
@@ -1121,6 +1125,9 @@ const MT=26,MB=388;
 const lerpT=(arr,y)=>{if(y<=arr[0][0])return arr[0].slice(1);for(let i=1;i<arr.length;i++)if(y<=arr[i][0]){const a=arr[i-1],b=arr[i],t=(y-a[0])/(b[0]-a[0]);return a.slice(1).map((v,k)=>v+(b[k+1]-v)*t)}return arr[arr.length-1].slice(1)};
 const sstep=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 let PH=null;
+const ZONES=[['epaules',108,'Épaules'],['poitrine',132,'Poitrine'],['taille',178,'Taille'],['hanches',214,'Hanches'],['cuisses',262,'Cuisses'],['genoux',306,'Genoux'],['mollets',336,'Mollets'],['chevilles',370,'Chevilles']];
+function zMul(o,y){const z=(o&&o.z)||{},v=ZONES.map(([k,zy])=>[zy,+z[k]||1]);if(y<=v[0][0])return v[0][1];for(let i=1;i<v.length;i++)if(y<=v[i][0]){const t=(y-v[i-1][0])/(v[i][0]-v[i-1][0]);return v[i-1][1]+(v[i][1]-v[i-1][1])*t}return v[v.length-1][1]}
+function zNear(my){let b=ZONES[0],d=1e9;for(const z of ZONES){const e=Math.abs(z[1]-my);if(e<d){d=e;b=z}}return b}
 function loadPhoto(){try{PH=JSON.parse(localStorage.getItem('prog-photo')||'null')}catch(e){PH=null}}
 function savePhoto(){try{if(PH)localStorage.setItem('prog-photo',JSON.stringify(PH));else localStorage.removeItem('prog-photo');return true}catch(e){toast('Photo trop lourde pour être enregistrée sur cet appareil');return false}}
 loadPhoto();
@@ -1136,8 +1143,8 @@ function warpPhoto(cv,sx,b1,b2,m2){
     const my=MT+(y-top)/sc;
     // fonction de déplacement d'une colonne source vers la colonne destination
     let torso=null,leg=null,wt=0,wl=0;
-    if(my>88&&my<252){const [w1]=lerpT(g1.torso,my),[w2]=lerpT(g2.torso,my);torso={w:w1*sw,r:w2/w1};wt=sstep((my-88)/20)*(my<240?1:1-sstep((my-240)/12))}
-    if(my>=240){const [c1,h1]=lerpT(g1.legs,my),[c2,h2]=lerpT(g2.legs,my);leg={c1:c1*sw,h1:h1*sw,c2:c2*sw,r:h2/h1};wl=my<252?sstep((my-240)/12):1}
+    if(my>88&&my<252){const [w1]=lerpT(g1.torso,my),[w2]=lerpT(g2.torso,my);torso={w:w1*sw*zMul(PH,my),r:w2/w1};wt=sstep((my-88)/20)*(my<240?1:1-sstep((my-240)/12))}
+    if(my>=240){const [c1,h1]=lerpT(g1.legs,my),[c2,h2]=lerpT(g2.legs,my);{const zm=zMul(PH,my);leg={c1:c1*sw,h1:h1*sw*zm,c2:c2*sw,r:h2/h1}}wl=my<252?sstep((my-240)/12):1}
     const row=y*W*4;
     if(!torso&&!leg){o.set(s.subarray(row,row+W*4),row);continue}
     for(let x=0;x<W;x++){const d=x-cx,a=Math.abs(d);let fa=a;
@@ -1162,34 +1169,44 @@ function drawPhotos(){const a=$('phA'),b=$('phB');if(!a||!b||!AV||!PH)return;phR
 function avMode(){try{return localStorage.getItem('prog-avmode')||'photo'}catch(e){return 'photo'}}
 /* réglage des repères */
 let phEdit=null;
-function openPhotoDlg(){phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(!phEdit.src){$('phfile').click();return}$('phdlg').showModal();drawCal()}
+function openPhotoDlg(){phZone=null;phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(!phEdit.src){$('phfile').click();return}$('phdlg').showModal();drawCal()}
 function drawCal(){const st0=$('phstage');if(!phEdit||!phEdit.src)return;const img=$('phimg');if(img.getAttribute('src')!==phEdit.src)img.src=phEdit.src;
   const go=()=>{const W=img.clientWidth,H=img.clientHeight;if(!W)return;const sv=$('phov');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
    const c=AV||{},sx=(st.profile.calc||{}).sx==='h'?'h':'f',h=+(st.profile.calc||{}).h||166,wt=(AV&&AV.cur)||+(st.profile.calc||{}).w||62,g=geo(sx,wt/((h/100)**2),0);
    const top=phEdit.top*H,feet=phEdit.feet*H,cx=phEdit.cx*W,sc=(feet-top)/(MB-MT),sw=sc*phEdit.k;
    const R=[[g.N,74],[g.N,88],[g.S-9,96],[g.S,108],[g.C,130],[g.U,152],[g.W,180],[g.H,214],[g.TO,252],[16+g.kw,306],[17+g.cw,336],[16+g.an,370],[16+g.an,384],[16-g.an,384],[16-g.an+.5,370],[16-g.cw+2,336],[16-g.kw,306],[g.gi,262],[1.5,240]];
-   const P=([x,y])=>[cx+x*sw,top+(y-MT)*sc],pts=R.map(([x,y])=>P([x,y])).concat(R.slice().reverse().map(([x,y])=>P([-x,y])));
+   const cL=y=>lerpT(g.legs,y)[0],XM=(x,y)=>{const zm=zMul(phEdit,y);if(y<246)return x*zm;const c=Math.sign(x||1)*cL(y);return c+(x-c)*zm},P=([x,y])=>[cx+XM(x,y)*sw,top+(y-MT)*sc],pts=R.map(([x,y])=>P([x,y])).concat(R.slice().reverse().map(([x,y])=>P([-x,y])));
    const hd=P([0,50]);
    sv.innerHTML=`<path d="${smooth(pts)}" fill="var(--main)" fill-opacity=".18" stroke="var(--main)" stroke-width="2" stroke-dasharray="6 4"/><ellipse cx="${hd[0]}" cy="${hd[1]}" rx="${19*sw}" ry="${23*sc}" fill="none" stroke="var(--main)" stroke-width="2" stroke-dasharray="6 4"/>
+    ${phZone?(()=>{const z=ZONES.find(q=>q[0]===phZone),zy=top+(z[1]-MT)*sc;return `<line x1="0" x2="${W}" y1="${zy}" y2="${zy}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="3 3"/><g class="zl"><rect x="${W-z[2].length*8-70}" y="${zy-26}" width="${z[2].length*8+62}" height="22" rx="11"/><text x="${W-z[2].length*8-60}" y="${zy-11}">${z[2]} ×${num(zMul(phEdit,z[1]),2)}</text></g>`})():''}
     <g class="hdl" data-h="top"><line x1="0" x2="${W}" y1="${top}" y2="${top}"/><rect x="${W/2-58}" y="${top-14}" width="116" height="28" rx="14"/><text x="${W/2}" y="${top+5}">Haut de la tête</text></g>
     <g class="hdl" data-h="feet"><line x1="0" x2="${W}" y1="${feet}" y2="${feet}"/><rect x="${W/2-44}" y="${feet-14}" width="88" height="28" rx="14"/><text x="${W/2}" y="${feet+5}">Pieds</text></g>
     <g class="hdl" data-h="cx"><line x1="${cx}" x2="${cx}" y1="0" y2="${H}"/><rect x="${cx-34}" y="${(top+feet)/2-14}" width="68" height="28" rx="14"/><text x="${cx}" y="${(top+feet)/2+5}">Centre</text></g>`};
   if(img.complete&&img.naturalWidth)go();else img.onload=go;
-  $('phk').value=phEdit.k;
+  $('phk').value=phZone?((phEdit.z||{})[phZone]||1):phEdit.k;$('phkl').textContent=phZone?'Largeur : '+ZONES.find(q=>q[0]===phZone)[2].toLowerCase():'Largeur : tout le corps';
+  $('phz').innerHTML=[['','Tout']].concat(ZONES.map(z=>[z[0],z[2]])).map(([k,n])=>`<button type="button" class="chip${(phZone||'')===k?' on':''}" data-phz="${k}">${n}</button>`).join('');
 }
 function fileToPhoto(file){if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const H=Math.min(900,im.naturalHeight),W=Math.round(im.naturalWidth*H/im.naturalHeight),cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0,W,H);
-  phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},phEdit||{},{src:cv.toDataURL('image/jpeg',.84),top:.04,feet:.97,cx:.5,k:1});if(!$('phdlg').open)$('phdlg').showModal();drawCal()};im.src=r.result};r.readAsDataURL(file)}
+  phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},phEdit||{},{src:cv.toDataURL('image/jpeg',.84),top:.04,feet:.97,cx:.5,k:1,z:{}});if(!$('phdlg').open)$('phdlg').showModal();drawCal()};im.src=r.result};r.readAsDataURL(file)}
 $('phfile').addEventListener('change',e=>{fileToPhoto(e.target.files[0]);e.target.value=''});
 $('phnew').onclick=()=>$('phfile').click();
 $('phx').onclick=()=>$('phdlg').close();
 $('phdel').onclick=()=>{PH=null;phImg=null;phData=null;savePhoto();$('phdlg').close();renderAvatar();toast('Photo supprimée de ce téléphone')};
 $('phok').onclick=()=>{const old=PH;PH=Object.assign({},phEdit);phData=null;if(!savePhoto()){PH=old;return}try{localStorage.setItem('prog-avmode','photo')}catch(e){}$('phdlg').close();renderAvatar()};
-$('phk').addEventListener('input',e=>{phEdit.k=+e.target.value;drawCal()});
-{let drag=null;const sv=$('phov');
- sv.addEventListener('pointerdown',e=>{const g=e.target.closest('.hdl');if(!g)return;drag=g.dataset.h;sv.setPointerCapture(e.pointerId);e.preventDefault()});
- sv.addEventListener('pointermove',e=>{if(!drag)return;const r=sv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+$('phk').addEventListener('input',e=>{const v=+e.target.value;if(phZone){phEdit.z=Object.assign({},phEdit.z,{[phZone]:v})}else phEdit.k=v;drawCal()});
+$('phz').addEventListener('click',e=>{const b=e.target.closest('[data-phz]');if(!b)return;phZone=b.dataset.phz||null;drawCal()});
+$('phrz').onclick=()=>{phEdit.z={};phEdit.k=1;drawCal()};
+let phZone=null;
+{let drag=null,pin=null;const sv=$('phov'),pts=new Map();
+ const geoY=py=>{const H=sv.getBoundingClientRect().height,top=phEdit.top*H,feet=phEdit.feet*H;return MT+(py-top)/((feet-top)/(MB-MT))};
+ sv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{sv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
+  if(pts.size===2){drag=null;const [a,b]=[...pts.values()],r=sv.getBoundingClientRect(),z=zNear(geoY((a.y+b.y)/2-r.top));phZone=z[0];pin={d0:Math.max(24,Math.abs(a.x-b.x)),f0:(phEdit.z||{})[z[0]]||1};drawCal();return}
+  const g=e.target.closest('.hdl');drag=g?g.dataset.h:null});
+ sv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pin&&pts.size>=2){const [a,b]=[...pts.values()],d=Math.max(24,Math.abs(a.x-b.x));phEdit.z=Object.assign({},phEdit.z,{[phZone]:Math.max(.5,Math.min(1.8,pin.f0*d/pin.d0))});drawCal();return}
+  if(!drag)return;const r=sv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
   if(drag==='cx')phEdit.cx=Math.max(.1,Math.min(.9,fx));else if(drag==='top')phEdit.top=Math.max(0,Math.min(phEdit.feet-.3,fy));else phEdit.feet=Math.min(1,Math.max(phEdit.top+.3,fy));drawCal()});
- const end=()=>{drag=null};sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end)}
+ const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size)drag=null};sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-avm]');if(t){try{localStorage.setItem('prog-avmode',t.dataset.avm)}catch(x){}renderAvatar();return}
   if(e.target.closest('#phadd')){phEdit=Object.assign({top:.04,feet:.97,cx:.5,k:1},PH||{});if(PH)openPhotoDlg();else $('phfile').click()}});
 
