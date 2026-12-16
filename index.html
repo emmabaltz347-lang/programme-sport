@@ -232,6 +232,7 @@ header .wrap{display:block;max-width:720px}
 #calc .full.hint{font-size:13px;color:var(--mute);font-weight:500}
 details.tips summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none;display:flex;justify-content:space-between}
 details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] summary::after{content:'–'}
+[hidden]{display:none!important}
 #range{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;width:100%;max-width:460px}#range button{padding:0 6px;font-size:14px;white-space:nowrap}
 </style>
 </head>
@@ -393,6 +394,7 @@ details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] sum
     <div class="full"><div class="small mute" style="font-weight:700;margin-bottom:6px">Mon objectif</div><div class="goals" id="goals"></div>
     <p class="small mute" style="margin:8px 0 0">Les séances A, B et C, la progression et le calcul des calories s'adaptent à ton objectif. Ton historique est conservé.</p></div>
     <label>Durée du programme<select id="sw"></select></label>
+    <label id="swcl" hidden>Nombre de semaines<input type="number" id="swc" min="2" max="104" step="1" inputmode="numeric" placeholder="Ex. 15"></label>
     <label>Date de début<input type="date" id="sd"></label>
     <div class="full"><div class="small mute" style="font-weight:700;margin-bottom:6px">Mes jours et heures de séance</div><div class="dsel" id="daysel"></div>
     <p class="small mute" style="margin:8px 0 0" id="dselnote"></p></div>
@@ -473,6 +475,7 @@ details.tips summary::after{content:'+';color:var(--mute)}details.tips[open] sum
   <div><div class="small mute" style="font-weight:700;margin-bottom:6px">Ton objectif</div><div class="goals" id="sgoals"></div></div>
   <div class="form">
     <label>Durée<select id="sw2"></select></label>
+    <label id="swcl2" hidden>Nombre de semaines<input type="number" id="swc2" min="2" max="104" step="1" inputmode="numeric" placeholder="Ex. 15"></label>
     <label>Séances par semaine (jours et heures modifiables ensuite)<select id="sf2"><option value="3">3 séances</option><option value="4">4 séances</option><option value="5">5 séances</option></select></label>
     <label class="full">Date de début<input type="date" id="sd2"></label>
   </div>
@@ -581,7 +584,7 @@ masse:{n:'Prise de masse',sub:'Force et muscle',d:'Construire du muscle : peu de
 };
 let SES=GOALS.perte.S;
 const goal=()=>GOALS[st.profile.goal]?st.profile.goal:'perte';
-const LEN=()=>{const w=Math.round(+st.profile.weeks);return w>=4&&w<=52?w:8};
+const LEN=()=>{const w=Math.round(+st.profile.weeks);return w>=2&&w<=104?w:8};
 const PLAN={3:{1:'A',3:'B',5:'C'},4:{1:'A',2:'B',4:'C',6:'A'},5:{1:'A',2:'B',4:'C',5:'A',6:'B'}};
 const DAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
 function phase(w){
@@ -912,9 +915,14 @@ function calc(){caloOpts();
 function saveCalc(){if(!$('cs').value&&!$('ca').value&&!$('ch').value&&!$('cw').value)return;const c={sx:$('cs').value,a:$('ca').value,h:$('ch').value,w:$('cw').value,l:$('cl').value,d:$('cd').value};if(JSON.stringify(c)!==JSON.stringify(st.profile.calc))put('profile',Object.assign({},st.profile,{calc:c}))}
 function fillCalc(){const c=st.profile.calc;if(!c)return;const m={cs:'sx',ca:'a',ch:'h',cw:'w',cl:'l',cd:'d'};for(const k in m)if(document.activeElement!==$(k)&&c[m[k]]!=null)$(k).value=c[m[k]]}
 const DURS=[4,6,8,10,12,14,16,20,24,26,30,36,40,48,52],DLAB={12:' (3 mois)',26:' (6 mois)',36:' (9 mois)',52:' (1 an)'};
-const durOpts=()=>DURS.map(d=>`<option value="${d}">${d} semaines${DLAB[d]||''}</option>`).join('');
+const durOpts=cur=>(DURS.includes(cur)?'':`<option value="${cur}">${cur} semaines (personnalisée)</option>`)+DURS.map(d=>`<option value="${d}">${d} semaines${DLAB[d]||''}</option>`).join('')+'<option value="custom">Personnalisée…</option>';
+function durVal(sel,inp){if($(sel).value!=='custom')return +$(sel).value;const v=Math.round(+$(inp).value);return v>=2&&v<=104?v:LEN()}
+function durUI(sel,inp,lab){const c=$(sel).value==='custom';$(lab).hidden=!c;if(c){if(!$(inp).value)$(inp).value=LEN();$(inp).focus();$(inp).select()}}
+$('sw').addEventListener('change',e=>{if($('sw').value==='custom'){e.stopPropagation();durUI('sw','swc','swcl')}});
+$('sw2').addEventListener('change',()=>durUI('sw2','swc2','swcl2'));
+$('swc').addEventListener('change',()=>setTimeout(()=>{$('sw').innerHTML=durOpts(LEN());$('sw').value=String(LEN());$('swcl').hidden=true},0));
 function goalsHTML(name,cur){return Object.entries(GOALS).map(([k,g])=>`<label><input type="radio" name="${name}" value="${k}"${k===cur?' checked':''}><div><b>${g.n}</b><span>${g.d}</span></div></label>`).join('')}
-function fillGoal(){const g=goal();if(!$('goals').contains(document.activeElement))$('goals').innerHTML=goalsHTML('goal',g);if(!$('sw').options.length)$('sw').innerHTML=durOpts();$('sw').value=String(LEN());$('sub').textContent=GOALS[g].sub+' · '+LEN()+' semaines · sans matériel'}
+function fillGoal(){const g=goal();if(!$('goals').contains(document.activeElement))$('goals').innerHTML=goalsHTML('goal',g);if(document.activeElement!==$('sw')&&document.activeElement!==$('swc')&&$('sw').value!=='custom'||!$('sw').options.length){$('sw').innerHTML=durOpts(LEN());$('sw').value=String(LEN());$('swcl').hidden=true}$('sub').textContent=GOALS[g].sub+' · '+LEN()+' semaines · sans matériel'}
 function fillDays(){
   const box=$('daysel');if(box.contains(document.activeElement))return;const d=days();
   box.innerHTML=ORDER.map(k=>`<div class="${k in d?'on':''}"><label><input type="checkbox" data-dd="${k}"${k in d?' checked':''}> ${DNAME[k]}${k in d?` <span class="tag t${letterOf(k)}">${letterOf(k)}</span>`:''}</label><input type="time" data-dt="${k}" value="${d[k]||'18:00'}"${k in d?'':' disabled'} aria-label="Heure ${DNAME[k]}"></div>`).join('');
@@ -1102,7 +1110,7 @@ $('addwalk').onsubmit=e=>{e.preventDefault();const w=walkData($('kd').value,$('k
 $('addw').onsubmit=e=>{e.preventDefault();const kg=Math.round(+$('wk').value*10)/10;put('w'+Date.now(),{date:$('wd').value,kg});$('wk').value='';toast('Pesée ajoutée')};
 let ct=0;$('calc').addEventListener('input',()=>{calc();clearTimeout(ct);ct=setTimeout(saveCalc,1200)});
 $('modes').addEventListener('change',()=>{put('profile',Object.assign({},st.profile,{easy:$('me').checked,nojump:$('mj').checked}))});
-$('sets').addEventListener('change',()=>{const g=($('goals').querySelector('input:checked')||{}).value||goal(),chg=g!==goal();put('profile',Object.assign({},st.profile,{goal:g,weeks:+$('sw').value,start:$('sd').value||st.profile.start,days:readDays(),freq:Object.keys(readDays()).length||FREQ(),beep:$('sb').checked,setup:1}));if(chg)toast('Programme adapté : '+GOALS[g].n.toLowerCase())});
+$('sets').addEventListener('change',()=>{const g=($('goals').querySelector('input:checked')||{}).value||goal(),chg=g!==goal();put('profile',Object.assign({},st.profile,{goal:g,weeks:durVal('sw','swc'),start:$('sd').value||st.profile.start,days:readDays(),freq:Object.keys(readDays()).length||FREQ(),beep:$('sb').checked,setup:1}));if(chg)toast('Programme adapté : '+GOALS[g].n.toLowerCase())});
 $('bmore').onclick=()=>$('more').showModal();
 $('daysel').addEventListener('change',e=>{const c=e.target.closest('[data-dd]');if(c){const t=$('daysel').querySelector(`[data-dt="${c.dataset.dd}"]`);t.disabled=!c.checked;c.closest('div').classList.toggle('on',c.checked)}if(c&&!Object.keys(readDays()).length){c.checked=true;toast('Garde au moins un jour de séance');return}});
 $('daysel').addEventListener('focusout',()=>setTimeout(()=>{if(!$('daysel').contains(document.activeElement))fillDays()},0));
@@ -1124,8 +1132,8 @@ $('nics').onclick=()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
 $('morex').onclick=()=>$('more').close();
 $('more').addEventListener('click',e=>{if(e.target.closest('a')||e.target===$('more'))$('more').close()});
-function maybeSetup(){if(st.profile.setup||pl)return;$('sgoals').innerHTML=goalsHTML('sgoal',goal());$('sw2').innerHTML=durOpts();$('sw2').value=String(LEN());$('sf2').value=String(st.profile.freq);$('sd2').value=st.profile.start;if(!$('setup').open)$('setup').showModal()}
-$('setupform').onsubmit=e=>{e.preventDefault();const g=($('sgoals').querySelector('input:checked')||{}).value||'perte';const fq=+$('sf2').value,dd={};for(const k of Object.keys(PLAN[fq]||PLAN[5]))dd[k]='18:00';put('profile',Object.assign({},st.profile,{goal:g,weeks:+$('sw2').value,freq:fq,days:dd,start:$('sd2').value||st.profile.start,setup:1}));$('setup').close();toast('Programme prêt : '+GOALS[g].n.toLowerCase())};
+function maybeSetup(){if(st.profile.setup||pl)return;$('sgoals').innerHTML=goalsHTML('sgoal',goal());$('sw2').innerHTML=durOpts(LEN());$('sw2').value=String(LEN());$('swcl2').hidden=true;$('sf2').value=String(st.profile.freq);$('sd2').value=st.profile.start;if(!$('setup').open)$('setup').showModal()}
+$('setupform').onsubmit=e=>{e.preventDefault();const g=($('sgoals').querySelector('input:checked')||{}).value||'perte';const fq=+$('sf2').value,dd={};for(const k of Object.keys(PLAN[fq]||PLAN[5]))dd[k]='18:00';put('profile',Object.assign({},st.profile,{goal:g,weeks:durVal('sw2','swc2'),freq:fq,days:dd,start:$('sd2').value||st.profile.start,setup:1}));$('setup').close();toast('Programme prêt : '+GOALS[g].n.toLowerCase())};
 $('setup').addEventListener('cancel',e=>e.preventDefault());
 
 $('colors').addEventListener('input',()=>setColors($('cm').value,$('cy').value));
