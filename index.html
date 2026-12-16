@@ -558,8 +558,9 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 <dialog id="phdlg" aria-label="Régler ma photo"><div style="display:grid;gap:10px">
   <div class="row sp"><h2>Ma photo</h2><button type="button" id="phx" aria-label="Fermer">✕</button></div>
   <p class="small mute" style="margin:0">Le contour se cale tout seul sur ton corps. Tu peux ensuite affiner : fais glisser les repères (tête, pieds, centre), ou pince avec deux doigts, à l'horizontale sur une zone pour sa largeur, à la verticale pour la hauteur.</p>
-  <div class="row" style="align-items:center"><button type="button" class="sm" id="phauto">Ajuster automatiquement</button><span class="small mute" id="phst" aria-live="polite"></span></div>
   <div id="phstage"><img id="phimg" alt="Ma photo"><svg id="phov"></svg></div>
+  <button type="button" class="p" id="phauto">✨ Ajuster automatiquement à ma silhouette</button>
+  <p class="small mute" id="phst" aria-live="polite" style="margin:0"></p>
   <div class="chips" id="phz"></div>
   <label><span id="phkl">Largeur</span><input type="range" id="phk" min="0.5" max="1.8" step="0.01"></label>
   <button type="button" id="phrz" class="sm" style="justify-self:start">Réinitialiser les largeurs</button>
