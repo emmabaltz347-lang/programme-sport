@@ -670,14 +670,14 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 /* ---------- programme ---------- */
-const ALT={stepjack:1,russian:1};
+const ALT={stepjack:1,russian:1,step:1,fsaut:1};
 const WARM={name:'Échauffement',rounds:1,rest:10,items:[{x:'marchesp',s:60},{x:'hanches',s:30},{x:'squat',r:15},{x:'fente',r:10,side:1},{x:'stepjack',r:20},{x:'pont',r:10}]};
 const GOALS={
 perte:{n:'Perte de poids',sub:'Abdos, fessiers, cuisses',d:'Renforcement du bas du corps et des abdos, avec du cardio pour brûler des calories.',
  S:{
  A:{n:'Fessiers + cuisses',c:'A',tag:'Sans cardio',d:'Squats, fentes, ponts : la séance qui galbe le bas du corps.',blocks:[{name:'Circuit fessiers-cuisses',rounds:3,rest:60,items:[{x:'squat',r:15},{x:'fente',r:12,side:1},{x:'pont',r:20},{x:'sumo',r:15},{x:'donkey',r:15,side:1},{x:'chaise',s:30},{x:'abduc',r:20,side:1}]}]},
  B:{n:'Abdos + cardio HIIT',c:'B',tag:'Cardio',d:'Fractionné qui brûle des calories puis gainage pour un ventre plus ferme.',blocks:[{name:'Cardio HIIT',rounds:4,rest:30,hiit:1,items:[{x:'jj',s:30},{x:'mc',s:30},{x:'ssaut',s:30},{x:'talons',s:30}]},{name:'Abdos',rounds:3,rest:30,items:[{x:'gainage',s:30},{x:'crunch',r:20},{x:'releve',r:12},{x:'russian',r:20},{x:'lateral',s:20,side:1},{x:'deadbug',r:10,side:1}]}]},
- C:{n:'Full body brûle-graisse',c:'C',tag:'Cardio',d:'Circuit complet qui fait monter le cardio du début à la fin.',blocks:[{name:'Circuit full body',rounds:3,rest:20,roundRest:90,hiit:1,items:[{x:'burpee',s:40},{x:'squat',s:40},{x:'pompe',s:40},{x:'fsaut',s:40},{x:'touches',s:40},{x:'pont1',s:40},{x:'mc',s:40},{x:'step',s:40}]}]}},
+ C:{n:'Full body brûle-graisse',c:'C',tag:'Cardio',d:'Circuit complet qui fait monter le cardio du début à la fin.',blocks:[{name:'Circuit full body',rounds:3,rest:20,roundRest:90,hiit:1,items:[{x:'burpee',s:40},{x:'squat',s:40},{x:'pompe',s:40},{x:'fsaut',s:40},{x:'touches',s:40},{x:'pont1',s:30,side:1},{x:'mc',s:40},{x:'step',s:40}]}]}},
  P:[{t:'apprends la technique',rd:0,rep:0,work:0,rest:1},{t:'un tour de plus, +3 répétitions',rd:1,rep:3,work:0,rest:1},{t:'ajoute une charge, HIIT 40 s / 20 s',rd:1,rep:3,work:10,rest:1},{t:'versions difficiles, repos réduits',rd:1,rep:5,work:10,rest:.75}]},
 cardio:{n:'Full cardio',sub:'Cardio et endurance',d:'Que du cardio : souffle, endurance et dépense calorique, sans charge.',
  S:{
@@ -1674,7 +1674,7 @@ function show(){
   }
   tickShow();
 }
-function unitLbl(s){if(s.r)return s.side?'répétitions de chaque côté':ALT[s.x]?`au total (${s.r/2} de chaque côté, en alternant)`:'répétitions';return 'secondes'+(s.sd?(s.sd===1?' · côté droit':' · côté gauche'):'')}
+function unitLbl(s){if(s.r)return s.side?'répétitions de chaque côté':ALT[s.x]?`au total (${s.r/2} de chaque côté, en alternant)`:'répétitions';return 'secondes'+(ALT[s.x]?' · en alternant les jambes':'')+(s.sd?(s.sd===1?' · côté droit':' · côté gauche'):'')}
 function tickShow(){const s=pl.st[pl.i];if(!s)return;if(s.rest)$('pclock').textContent=pl.left>=60?Math.floor(pl.left/60)+':'+pad(pl.left%60):pl.left+' s';else if(s.s)$('pclock').innerHTML=(pl.left>=60?Math.floor(pl.left/60)+':'+pad(pl.left%60):pl.left)+`<span class="pside">${pl.left>=60?'minutes':unitLbl(s)}</span>`;else $('pclock').innerHTML=s.r+`<span class="pside">${unitLbl(s)}</span>`}
 setInterval(()=>{
   if(!pl)return;const now=Date.now();if(pl.run)pl.active+=now-pl.last;pl.last=now;
